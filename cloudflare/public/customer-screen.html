@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#14263d">
+  <title>Punto Aparte · Pantalla cliente</title>
+  <link rel="stylesheet" href="/customer-screen.css">
+  <script type="module" src="/customer-screen.js"></script>
+</head>
+<body>
+  <main id="customer-screen">
+    <section id="screen-idle" class="screen-state">
+      <header><span class="brand-mark">Punto Aparte</span><span class="screen-label">Librería</span></header>
+      <div id="promotion-frame"><div id="promotion-copy"><p class="eyebrow">Bienvenido/a</p><h1>Librería Punto Aparte</h1><p>Estamos listos para atenderte.</p></div></div>
+    </section>
+    <section id="screen-cart" class="screen-state" hidden>
+      <div class="cart-main">
+        <header><span class="brand-mark">Punto Aparte</span><span class="screen-label">Tu compra</span></header>
+        <ul id="screen-items"></ul>
+      </div>
+      <aside class="cart-totals">
+        <p class="eyebrow">Total a pagar</p><strong id="screen-total">$0</strong>
+        <dl><dt>Subtotal</dt><dd id="screen-subtotal"></dd><dt>Descuentos</dt><dd id="screen-discount"></dd><dt>Neto</dt><dd id="screen-net"></dd><dt>IVA (19%)</dt><dd id="screen-vat"></dd></dl>
+      </aside>
+    </section>
+    <section id="screen-paused" class="screen-state centered" hidden>
+      <p class="pause-icon">Ⅱ</p><h1>Tu compra está en espera</h1><p>El cajero atenderá al siguiente cliente y volverá en un momento.</p>
+    </section>
+    <section id="screen-thanks" class="screen-state centered" hidden>
+      <p class="eyebrow">Librería Punto Aparte</p><h1>¡Gracias por tu compra!</h1><strong id="screen-thanks-total"></strong><dl id="screen-payments"></dl><p id="screen-change"></p>
+    </section>
+    <div id="screen-reconnecting" hidden role="status">Reconectando con la caja…</div>
+    <div id="screen-session" hidden role="alert"></div>
+    <p id="screen-announcer" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></p>
+  </main>
+</body>
+</html>

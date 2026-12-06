@@ -1,0 +1,26 @@
+name = "punto-aparte-pos"
+main = "src/worker.js"
+compatibility_date = "2026-11-18"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = ["/api/*", "/media/*"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "punto-aparte-pos"
+database_id = "641f52c2-cd77-475c-8625-15adf59bf1ed"
+migrations_dir = "migrations"
+
+[[services]]
+binding = "ANALYZER"
+service = "libreria-analizador-api"
+
+[[durable_objects.bindings]]
+name = "DISPLAY"
+class_name = "DisplayRoom"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["DisplayRoom"]

@@ -1,0 +1,12 @@
+{
+  "name": "punto-aparte-pos-cloudflare-slice",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  },
+  "dependencies": {
+    "fast-xml-parser": "^5.12.1",
+    "fflate": "^0.8.3"
+  }
+}
