@@ -1,37 +1,22 @@
-name = "punto-aparte-pos"
-main = "src/worker.js"
+name = "libreria-analizador-api"
+main = "src/index.js"
 compatibility_date = "2026-11-18"
 
 [assets]
 directory = "./public"
 binding = "ASSETS"
-run_worker_first = ["/api/*", "/media/*"]
+run_worker_first = ["/", "/index.html", "/api/*"]
 
 [[d1_databases]]
 binding = "DB"
-database_name = "punto-aparte-pos"
-database_id = "641f52c2-cd77-475c-8625-15adf59bf1ed"
+database_name = "libreria-analizador"
+database_id = "3daee170-d308-42ac-97a2-c83b2fac237b"
 migrations_dir = "migrations"
 
 [[services]]
-binding = "ANALYZER"
-service = "libreria-analizador-api"
+binding = "POS"
+service = "punto-aparte-pos"
 
-[[durable_objects.bindings]]
-name = "DISPLAY"
-class_name = "DisplayRoom"
-
-[[migrations]]
-tag = "v1"
-new_sqlite_classes = ["DisplayRoom"]
-
-# ---------------------------------------------------------------------------
-# R2 para las promociones de pantalla (imágenes y videos).
-# DESACTIVADO a propósito: si se descomenta sin haber creado el bucket, `wrangler deploy` falla.
-# Para activarlo, sigue «Cómo activar R2» en CAMBIOS_ESTILO_POS.md:
-#   1) habilitar R2 en el panel de Cloudflare
-#   2) npx wrangler r2 bucket create punto-aparte-pos-media
-#   3) quitar el «# » de las 3 líneas siguientes y desplegar con npx wrangler deploy
- [[r2_buckets]]
- binding = "MEDIA"
- bucket_name = "punto-aparte-pos-media"
+[vars]
+GEMINI_MODEL = "gemini-2.5-flash"
+POS_API_URL = "https://punto-aparte-pos.yoposisi277.workers.dev"
