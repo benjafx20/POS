@@ -135,6 +135,37 @@ La fila es solo formato ilustrativo; no es una semilla ni debe usarse como dato 
 - Si dos cajas publican a la vez, gana el último mensaje recibido.
 - Se despliega en Workers Free, con límites diarios de CPU, invocaciones, D1 y Durable Objects. Al alcanzar un límite gratuito, las operaciones pueden fallar temporalmente; no se habilitará un plan pagado.
 
+## Imprimir la boleta en una impresora térmica
+El botón **«Imprimir boleta»** del comprobante (`public/index.html`, `#print-receipt`) usa el diálogo de impresión
+del propio navegador (`window.print()`), igual que los botones de imprimir los reportes. Mientras se imprime, una
+regla CSS (`styles.css`, `body[data-print-receipt]`) oculta todo lo demás y deja solo el contenido de la boleta,
+con fuente monoespaciada y un ancho de página de 80 mm (`@page { size: 80mm auto }`, variable `--receipt-width: 72mm`
+para el área imprimible). Esto funciona **sin código adicional** con cualquier impresora térmica de boletas que
+esté instalada en el computador como una impresora normal del sistema operativo (la mayoría de las impresoras
+térmicas USB de 80 mm que se venden en Chile — Epson TM-T20, Xprinter, Bixolon, Elgin, etc. — traen un controlador
+de Windows para esto): el navegador abre el diálogo de impresión, se elige esa impresora como destino y el propio
+controlador traduce la página a los comandos que entiende el hardware.
+
+**Qué hay que hacer para que funcione en una caja real:**
+1. Instalar el controlador de la impresora térmica en el computador de la caja (lo entrega el fabricante).
+2. Confirmar en las propiedades de esa impresora que el tamaño de papel sea 80&nbsp;mm (o 58&nbsp;mm; en ese caso
+   cambiar `--receipt-width` a `48mm` y `@page` a `58mm auto` en `styles.css`).
+3. Presionar «Imprimir boleta» y elegir esa impresora en el diálogo; para que no pregunte cada vez, marcarla como
+   impresora predeterminada del navegador para este sitio (en Chrome: ajustes de impresión → Destino, o políticas
+   de kiosco para evitar el diálogo por completo).
+
+**Esto no se probó contra una impresora física** (aquí no hay hardware ni navegador): revisado solo el HTML, el
+CSS y el cableado del botón. Antes de confiar en él para la demostración, probarlo con la impresora real.
+
+**Alternativas si esto no basta** (no implementadas; serían el siguiente paso si se necesitan):
+- **WebUSB / Web Serial** (Chrome/Edge, no Safari): el navegador habla directo con la impresora en comandos
+  ESC/POS (corte automático, sin diálogo de impresión), pero exige programar esos comandos para el modelo exacto
+  y pedir permiso del dispositivo la primera vez.
+- **Un agente de impresión local**: un programa pequeño en el computador de la caja que recibe la boleta desde el
+  navegador (por ejemplo por HTTP local) y la manda a la impresora. Es lo que usan sistemas como Square o Loyverse;
+  más flexible (sirve con impresoras de red) pero es software adicional que instalar y mantener, fuera de
+  Cloudflare.
+
 ## Funciones POS aún pendientes
 
 Este corte no implementa recepción/órdenes de compra, conteos cíclicos, reservas, movimientos entre sucursales, devoluciones parciales ni reembolsos, ni generación de archivos XLSX/PDF desde el servidor. La interfaz de auditoría muestra los eventos escritos desde esta migración; no incluye los documentos históricos previos de MongoDB. La gestión de usuarios se limita a los endpoints enumerados; faltan filtros/paginación de interfaz en la administración de personal y permisos configurables por acción. No ofrece imágenes de producto ni promociones con archivos en el despliegue gratuito sin R2. No se migran promociones, archivos ni históricos previos de Django (hay que volver a cargarlos). Los descuentos son reglas POS locales, no promociones sincronizadas.

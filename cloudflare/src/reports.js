@@ -1,3 +1,4 @@
+import { buildPdf, buildXlsx } from "./export-formats.js";
 import { recordAudit } from "./audit.js";
 import {
   nextLocalDate,
@@ -676,6 +677,86 @@ async function exportSales(db, url, dataset) {
   return csvResponse(rows, `${filenameBase}_${dataset}.csv`);
 }
 
+function binaryResponse(bytes, filename, contentType) {
+  return new Response(bytes, {
+    headers: {
+      "content-type": contentType,
+      "content-disposition": `attachment; filename="${filename}"`,
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+    },
+  });
+}
+const XLSX_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+
+// Igual que construir_excel / construir_pdf de la referencia: resumen + ventas + detalle + productos.
+async function exportSalesFile(db, url, format) {
+  const report = await buildSalesReport(db, url, { fullSales: true });
+  const filenameBase = `reporte_ventas_${report.desde.replaceAll("-", "")}_${report.hasta.replaceAll("-", "")}`;
+  const [salesRows, detailRows, productRows] = await Promise.all([
+    exportSalesRows(db, report, "sales", report.vendedor_id),
+    exportSalesRows(db, report, "details", report.vendedor_id),
+    exportSalesRows(db, report, "products", report.vendedor_id),
+  ]);
+  const subtitle = `Período: ${localDayLabel(report.desde)} al ${localDayLabel(report.hasta)} · Vendedor: ${report.vendedor_nombre} · Generado: ${localDateTime(new Date().toISOString())}`;
+  if (format === "xlsx") {
+    const summary = [["Reporte de ventas - Librería Punto Aparte"], [subtitle], [], ...summaryCsv(report)];
+    const headerRows = [0];
+    summary.forEach((row, index) => { if (index > 2 && row.length === 1) headerRows.push(index); });
+    return binaryResponse(buildXlsx([
+      { name: "Resumen", rows: summary, headerRows },
+      { name: "Ventas", rows: salesRows },
+      { name: "Detalle", rows: detailRows },
+      { name: "Productos", rows: productRows },
+    ]), `${filenameBase}.xlsx`, XLSX_TYPE);
+  }
+  const m = report.metrics;
+  const money = (value) => `$${clp(value)}`;
+  return binaryResponse(buildPdf({
+    title: "Reporte de ventas · Librería Punto Aparte",
+    subtitle,
+    sections: [
+      { title: "Indicadores", headers: ["Indicador", "Valor"], numeric: [1], rows: [
+        ["Ventas completadas", m.completed_count], ["Total vendido", money(m.completed_total)],
+        ["Ticket promedio", money(m.average_ticket)], ["Unidades vendidas", m.units_sold],
+        ["Subtotal vendido", money(m.completed_subtotal)], ["Descuentos", money(m.completed_discount)],
+        ["IVA registrado", money(m.iva_total_recorded)], ["Ventas sin IVA registrado", m.sales_missing_iva],
+        ["Ventas anuladas", m.voided_count], ["Monto anulado", money(m.voided_total)],
+      ] },
+      { title: "Ventas por día", headers: ["Fecha", "Ventas", "Total"], numeric: [1, 2], rows: report.per_day.map((row) => [localDayLabel(row.date), row.count, money(row.total)]) },
+      { title: "Ventas por vendedor", headers: ["Vendedor", "Ventas", "Total"], numeric: [1, 2], rows: report.per_cashier.map((row) => [row.name, row.count, money(row.total)]) },
+      { title: "Medios de pago", headers: ["Medio", "Pagos", "Total"], numeric: [1, 2], rows: report.per_payment.map((row) => [row.name, row.count, money(row.total)]) },
+      { title: "Top productos", headers: ["SKU", "Producto", "Cantidad", "Subtotal"], numeric: [2, 3], rows: report.top_products.map((row) => [row.sku, row.name, row.quantity, money(row.subtotal)]) },
+      { title: "Productos con stock bajo", headers: ["SKU", "Producto", "Categoría", "Actual", "Mínimo", "Faltante"], numeric: [3, 4, 5], rows: report.low_stock.map((row) => [row.sku, row.name, row.category, row.current_stock, row.minimum_stock, row.shortage]) },
+      { title: "Ventas del período", headers: salesRows[0], numeric: [4, 5, 6, 7], rows: salesRows.slice(1).map((row) => row.map((value, i) => (i >= 4 && i <= 7 ? money(value) : value))) },
+    ],
+  }), `${filenameBase}.pdf`, "application/pdf");
+}
+
+async function exportInventoryFile(db, url, format) {
+  const report = await inventoryData(db, url);
+  const suffix = report.category_id ? `_${report.category_id.replace(/[^A-Za-z0-9_-]/g, "")}` : "";
+  const rows = inventoryCsv(report);
+  if (format === "xlsx") {
+    return binaryResponse(buildXlsx([{ name: "Inventario", rows, headerRows: [0, rows.length - 3] }]), `reporte_inventario${suffix}.xlsx`, XLSX_TYPE);
+  }
+  const money = (value) => (value == null || value === "" ? "" : `$${clp(value)}`);
+  return binaryResponse(buildPdf({
+    title: "Reporte de inventario · Librería Punto Aparte",
+    subtitle: `Generado: ${localDateTime(new Date().toISOString())} · ${report.filtered_count} producto(s) · Estado: ${report.state}`,
+    sections: [
+      { title: "Indicadores", headers: ["Indicador", "Valor"], numeric: [1], rows: [
+        ["Productos activos", report.metrics.active_skus], ["Unidades", report.metrics.units],
+        ["Valor a costo (conocido)", money(report.metrics.known_cost_value)], ["Valor a precio de venta", money(report.metrics.sale_value)],
+        ["Bajo el mínimo", report.metrics.critical], ["Agotados", report.metrics.out_of_stock],
+        ["Productos sin costo verificado", report.metrics.missing_cost_products],
+      ] },
+      { title: "Productos", headers: ["SKU", "Producto", "Categoría", "Marca", "Stock", "Mínimo", "Costo", "Precio", "Valor costo", "Valor venta"], numeric: [4, 5, 6, 7, 8, 9],
+        rows: report.products.map((p) => [p.sku, p.name, p.category, p.brand, p.current_stock, p.minimum_stock, money(p.cost_price_clp), money(p.sale_price_clp), money(p.cost_value), money(p.sale_value)]) },
+    ],
+  }), `reporte_inventario${suffix}.pdf`, "application/pdf");
+}
+
 async function printSales(db, url) {
   const report = await buildSalesReport(db, url, { fullSales: true });
   const allSales = report.sales;
@@ -697,6 +778,10 @@ export async function handleReportsRoute(request, env, actor) {
     if (path === "/api/reports/sales/export.csv" && method === "GET") {
       return exportSales(env.DB, url, url.searchParams.get("conjunto") ?? "summary");
     }
+    const salesFile = path.match(/^\/api\/reports\/sales\/export\.(xlsx|pdf)$/);
+    if (salesFile && method === "GET") return await exportSalesFile(env.DB, url, salesFile[1]);
+    const inventoryFile = path.match(/^\/api\/reports\/inventory\/export\.(xlsx|pdf)$/);
+    if (inventoryFile && method === "GET") return await exportInventoryFile(env.DB, url, inventoryFile[1]);
     if (path === "/api/reports/sales/print" && method === "GET") {
       return printSales(env.DB, url);
     }

@@ -1,3 +1,4 @@
+import { normalizeDocument } from "./documents.js";
 import { handleCatalogRoute } from "./catalog.js";
 import { handleDiscountRoute } from "./discounts.js";
 import { calculateSaleQuote, resolvePayments } from "./pricing.js";
@@ -6,6 +7,7 @@ import { handleAuditRoute, recordAudit } from "./audit.js";
 import { handleStaffRoute } from "./staff.js";
 import { santiagoDateKey, santiagoMidnightUtc, santiagoDayRange } from "./local-time.js";
 import { handleReportsRoute } from "./reports.js";
+import { handlePriceAdjustmentRoute } from "./price-adjustments.js";
 import { handleDisplayRoute, DisplayRoom, displayTokenFromProtocols } from "./display.js";
 import { handlePromotionRoute, mediaRoute } from "./promotions.js";
 
@@ -299,7 +301,7 @@ async function notifyAnalyzer(sale, env) {
 
 async function loadSale(db, id) {
   const sale = await db.prepare(
-    "SELECT sales.id, sales.cashier_id, sales.ticket_code, sales.subtotal_clp, sales.discount_clp, sales.iva_clp, sales.total_clp, sales.discount_general_rule_id, sales.discount_general_name, sales.change_clp, sales.notification_state, sales.status, sales.void_reason, sales.voided_at, sales.voided_by, sales.void_authorized_by, sales.created_at, staff.display_name AS cashier, void_actor.display_name AS voided_by_name, void_authorizer.display_name AS void_authorized_by_name FROM sales JOIN staff ON staff.id = sales.cashier_id LEFT JOIN staff AS void_actor ON void_actor.id = sales.voided_by LEFT JOIN staff AS void_authorizer ON void_authorizer.id = sales.void_authorized_by WHERE sales.id = ?",
+    "SELECT sales.id, sales.cashier_id, sales.ticket_code, sales.subtotal_clp, sales.discount_clp, sales.iva_clp, sales.total_clp, sales.discount_general_rule_id, sales.discount_general_name, sales.change_clp, sales.notification_state, sales.status, sales.void_reason, sales.voided_at, sales.voided_by, sales.void_authorized_by, sales.created_at, sales.document_type, sales.receiver_rut, sales.receiver_business_name, sales.receiver_activity, sales.receiver_address, staff.display_name AS cashier, void_actor.display_name AS voided_by_name, void_authorizer.display_name AS void_authorized_by_name FROM sales JOIN staff ON staff.id = sales.cashier_id LEFT JOIN staff AS void_actor ON void_actor.id = sales.voided_by LEFT JOIN staff AS void_authorizer ON void_authorizer.id = sales.void_authorized_by WHERE sales.id = ?",
   ).bind(id).first();
   if (!sale) return null;
   const { results: items } = await db.prepare(
@@ -438,6 +440,13 @@ async function checkout(request, env, staff) {
     }
   }
 
+  let saleDocument;
+  try {
+    saleDocument = normalizeDocument(body.documento);
+  } catch (error) {
+    return fail(400, error.message);
+  }
+
   let saleQuote;
   let resolvedPayments;
   try {
@@ -450,11 +459,13 @@ async function checkout(request, env, staff) {
   const creationToken = crypto.randomUUID();
   const statements = [
     env.DB.prepare(
-      "INSERT OR IGNORE INTO sales (cashier_id, request_key, creation_token, ticket_code, expected_lines, notification_state, subtotal_clp, discount_clp, iva_clp, discount_general_rule_id, discount_general_name, change_clp) SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE (SELECT revision FROM discount_rule_state WHERE id = 1) = ?",
+      "INSERT OR IGNORE INTO sales (cashier_id, request_key, creation_token, ticket_code, expected_lines, notification_state, subtotal_clp, discount_clp, iva_clp, discount_general_rule_id, discount_general_name, change_clp, document_type, receiver_rut, receiver_business_name, receiver_activity, receiver_address) SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE (SELECT revision FROM discount_rule_state WHERE id = 1) = ?",
     ).bind(
       staff.id, requestKey, creationToken, ticketCode, cart.length, ticketCode ? "pending" : "not_applicable",
       saleQuote.subtotal_clp, saleQuote.discount_clp, saleQuote.iva_clp,
       saleQuote.general_discount_rule_id, saleQuote.general_discount_name, resolvedPayments.change_clp,
+      saleDocument.document_type, saleDocument.receiver_rut, saleDocument.receiver_business_name,
+      saleDocument.receiver_activity, saleDocument.receiver_address,
       saleQuote.discount_rule_revision,
     ),
     ...saleQuote.items.map((line, index) => {
@@ -628,6 +639,8 @@ async function handleApi(request, env) {
   if (auditResponse) return auditResponse;
   const reportsResponse = await handleReportsRoute(request, env, staff);
   if (reportsResponse) return reportsResponse;
+  const priceAdjustmentResponse = await handlePriceAdjustmentRoute(request, env, staff);
+  if (priceAdjustmentResponse) return priceAdjustmentResponse;
   const discountResponse = await handleDiscountRoute(request, env, staff);
   if (discountResponse) return discountResponse;
   const catalogResponse = await handleCatalogRoute(request, env, staff);

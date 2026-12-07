@@ -24,3 +24,14 @@ class_name = "DisplayRoom"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["DisplayRoom"]
+
+# ---------------------------------------------------------------------------
+# R2 para las promociones de pantalla (imágenes y videos).
+# DESACTIVADO a propósito: si se descomenta sin haber creado el bucket, `wrangler deploy` falla.
+# Para activarlo, sigue «Cómo activar R2» en CAMBIOS_ESTILO_POS.md:
+#   1) habilitar R2 en el panel de Cloudflare
+#   2) npx wrangler r2 bucket create punto-aparte-pos-media
+#   3) quitar el «# » de las 3 líneas siguientes y desplegar con npx wrangler deploy
+# [[r2_buckets]]
+# binding = "MEDIA"
+# bucket_name = "punto-aparte-pos-media"

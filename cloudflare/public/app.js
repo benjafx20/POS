@@ -24,8 +24,8 @@ const completedTutorials = new Set();
 
 function selectAppSection(section) {
   const isAdmin = currentUser?.role === "admin";
-  const adminSections = new Set(["catalogo", "productos", "inventario", "descuentos", "personal", "reportes"]);
-  const activeSection = section === "caja" || (isAdmin && adminSections.has(section)) ? section : "caja";
+  const adminSections = new Set(["catalogo", "productos", "inventario", "descuentos", "personal", "reportes", "auditoria", "promociones", "precios"]);
+  const activeSection = section === "caja" || section === "inicio" || (isAdmin && adminSections.has(section)) ? section : "caja";
 
   for (const panel of document.querySelectorAll("[data-app-panel]")) {
     panel.hidden = panel.dataset.appPanel !== activeSection;
@@ -35,11 +35,141 @@ function selectAppSection(section) {
     button.setAttribute("aria-pressed", String(active));
     button.classList.toggle("active", active);
   }
-  $("#inventory-admin").hidden = !isAdmin || activeSection === "caja";
+  $("#inventory-admin").hidden = !isAdmin || activeSection === "caja" || activeSection === "inicio";
+  syncNavigationLayout(activeSection);
+  if (activeSection === "inicio") void loadHome();
+  if (activeSection === "promociones") void loadPromotions();
+  if (activeSection === "precios") void loadPriceAdjustments();
+}
+
+// Solo navegación visual: barra lateral (rail + subpanel) y título de la barra superior.
+// El grupo de cada sección se lee del HTML ([data-nav-group-panel] que contiene su botón).
+const SECTION_TITLES = {
+  inicio: "Inicio",
+  caja: "Punto de Venta",
+  catalogo: "Catálogo",
+  productos: "Productos",
+  inventario: "Inventario",
+  descuentos: "Descuentos",
+  personal: "Personal",
+  reportes: "Reportes",
+  auditoria: "Auditoría",
+  promociones: "Promociones de Pantalla",
+  precios: "Ajuste de Precios",
+};
+
+function syncNavigationLayout(activeSection) {
+  const groupPanel = document.querySelector(`[data-nav-group-panel] [data-app-section="${activeSection}"]`)?.closest("[data-nav-group-panel]");
+  const group = groupPanel?.dataset.navGroupPanel || activeSection;
+  document.body.dataset.navGroup = group;
+  for (const panel of document.querySelectorAll("[data-nav-group-panel]")) {
+    panel.hidden = panel.dataset.navGroupPanel !== group;
+  }
+  for (const link of document.querySelectorAll("[data-nav-group]")) {
+    const active = link.dataset.navGroup === group;
+    link.classList.toggle("activo", active);
+    if (active) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  }
+  $("#topbar-title").textContent = SECTION_TITLES[activeSection] ?? "Punto Aparte";
+}
+
+// Pantalla Inicio: solo lee endpoints que ya existen; no calcula ni inventa cifras.
+function santiagoToday() {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Santiago", year: "numeric", month: "2-digit", day: "2-digit",
+  }).format(new Date());
+}
+
+function setHomeCard(id, value, detail) {
+  $(`#${id}`).textContent = value;
+  $(`#${id}-detail`).textContent = detail;
+}
+
+async function loadHome() {
+  if (!currentUser) return;
+  const isAdmin = currentUser.role === "admin";
+  $("#home-greeting").textContent = `Hola, ${currentUser.display_name}`;
+  $("#home-subtitle").textContent = isAdmin ? "Este es el resumen del local." : "Todo listo para el turno.";
+  $("#home-admin").hidden = !isAdmin;
+  $("#home-cashier").hidden = isAdmin;
+  showStatus("#home-status", "Actualizando resumen…");
+  const failures = [];
+  if (isAdmin) {
+    const today = santiagoToday();
+    const [sales, inventory, admins, cashiers, promotions] = await Promise.allSettled([
+      api(`/api/reports/sales?desde=${today}&hasta=${today}`),
+      api("/api/reports/inventory?estado=agotado"),
+      api("/api/staff?role=admin&state=active"),
+      api("/api/staff?role=cashier&state=active"),
+      api("/api/promotions/admin"),
+    ]);
+    if (sales.status === "fulfilled") {
+      const metrics = sales.value.metrics;
+      setHomeCard("home-sales-total", money(metrics.completed_total), "Solo ventas completadas de hoy.");
+      setHomeCard("home-sales-count", String(metrics.completed_count),
+        metrics.voided_count ? `${metrics.voided_count} anulada(s) hoy, no incluidas.` : "Ventas completadas hoy.");
+    } else {
+      setHomeCard("home-sales-total", "—", sales.reason.message);
+      setHomeCard("home-sales-count", "—", sales.reason.message);
+      failures.push("ventas");
+    }
+    if (inventory.status === "fulfilled") {
+      const { critical, out_of_stock: outOfStock } = inventory.value.metrics;
+      const low = critical + outOfStock;
+      setHomeCard("home-low-stock", String(low), low ? `${critical} bajo el mínimo · ${outOfStock} agotado(s). Revisar inventario.` : "Todo en orden.");
+      $("#home-low-stock-icon").classList.toggle("rojo", low > 0);
+    } else {
+      setHomeCard("home-low-stock", "—", inventory.reason.message);
+      failures.push("inventario");
+    }
+    if (admins.status === "fulfilled" && cashiers.status === "fulfilled") {
+      setHomeCard("home-staff", String(admins.value.total + cashiers.value.total),
+        `${admins.value.total} admin · ${cashiers.value.total} cajero(s)/a(s)`);
+    } else {
+      setHomeCard("home-staff", "—", (admins.reason ?? cashiers.reason).message);
+      failures.push("personal");
+    }
+    if (promotions.status === "fulfilled") {
+      const all = promotions.value.results;
+      setHomeCard("home-promotions", String(all.filter((promotion) => promotion.active).length), `${all.length} cargada(s) en total.`);
+    } else {
+      // Sin R2 configurado el servidor responde 503 con una explicación: se muestra en la tarjeta, no como error general.
+      setHomeCard("home-promotions", "—", promotions.reason.message);
+    }
+  } else {
+    try {
+      // Para cajero/a, el POS ya devuelve solo sus ventas del día (hasta 100).
+      const { results } = await api("/api/sales?limit=100");
+      const completed = results.filter((sale) => sale.status !== "voided");
+      $("#home-cashier-count").textContent = String(completed.length);
+      $("#home-cashier-total").textContent = money(completed.reduce((sum, sale) => sum + sale.total_clp, 0));
+      $("#home-cashier-note").textContent = results.length >= 100
+        ? "Se consideran tus últimas 100 ventas de hoy."
+        : "Solo ventas completadas; las anuladas no se suman.";
+    } catch (error) {
+      $("#home-cashier-count").textContent = "—";
+      $("#home-cashier-total").textContent = "—";
+      $("#home-cashier-note").textContent = error.message;
+      failures.push("ventas");
+    }
+  }
+  showStatus("#home-status", failures.length ? `No se pudo cargar: ${failures.join(", ")}.` : "", failures.length > 0);
+}
+
+function startTopbarClock() {
+  const clock = document.querySelector("[data-reloj]");
+  if (!clock) return;
+  const format = new Intl.DateTimeFormat("es-CL", {
+    weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false,
+  });
+  const paint = () => { clock.textContent = format.format(new Date()); };
+  paint();
+  setInterval(paint, 30000);
 }
 
 function selectReportSection(section) {
-  const reportSections = new Set(["ventas", "inventario", "cierre", "auditoria"]);
+  const reportSections = new Set(["ventas", "inventario", "cierre"]);
   const activeSection = reportSections.has(section) ? section : "ventas";
   for (const panel of document.querySelectorAll("[data-report-panel]")) {
     panel.hidden = panel.dataset.reportPanel !== activeSection;
@@ -83,7 +213,7 @@ function tutorialSteps(user) {
   const steps = [
     {
       title: "Busca o importa los productos",
-      description: "En Caja, escribe al menos dos caracteres de nombre, SKU o código y pulsa Agregar en el resultado. Si vienes del cotizador, abre Importar ticket del analizador y pega su código.",
+      description: "En Caja, escribe al menos dos caracteres de nombre, SKU o código y pulsa Agregar en el resultado. Si vienes del cotizador, escribe su código en «Ticket del analizador», junto al buscador, y pulsa Importar.",
       points: [],
     },
     {
@@ -107,7 +237,7 @@ function tutorialSteps(user) {
     description: role === "cashier"
       ? "Tu cuenta está enfocada en Caja. Las opciones de administración solo aparecen para el personal autorizado."
       : role === "admin"
-        ? "Usa las secciones de arriba para mantener el catálogo y revisar la actividad."
+        ? "Usa la barra lateral izquierda para mantener el catálogo y revisar la actividad."
         : "Las opciones disponibles dependen del tipo de cuenta con que inicies sesión.",
     points: role === "cashier"
       ? [
@@ -116,8 +246,8 @@ function tutorialSteps(user) {
       ]
       : [
         "Caja: registra ventas e importa tickets del cotizador.",
-        "Catálogo y Productos: mantiene y busca los productos.",
-        "Inventario: carga stock; Reportes incluye ventas, cierres y auditoría.",
+        "Inventario: productos, catálogo y cargas de stock.",
+        "Reportes: ventas, inventario y cierres de caja. Auditoría tiene su propio ícono.",
       ],
   });
   return steps;
@@ -206,8 +336,12 @@ function setSession(user) {
   loginView.hidden = Boolean(user);
   posView.hidden = !user;
   staffBar.hidden = !user;
-  $("#staff-name").textContent = user ? `${user.display_name} · ${user.role}` : "";
-  $("#app-navigation").hidden = user?.role !== "admin";
+  $("#staff-name").textContent = user ? user.display_name : "";
+  $("#staff-role").textContent = user ? (user.role === "admin" ? "Administrador" : "Cajero/a") : "";
+  $("#staff-role").className = user?.role === "admin" ? "badge badge-admin" : "badge badge-vendedor";
+  document.body.classList.toggle("layout-app", Boolean(user));
+  document.body.classList.toggle("fondo-azul", !user);
+  $("#app-navigation").hidden = !user;
   for (const button of document.querySelectorAll("[data-admin-only]")) {
     button.hidden = user?.role !== "admin";
   }
@@ -234,6 +368,8 @@ for (const button of document.querySelectorAll("[data-report-section]")) {
   button.addEventListener("click", () => selectReportSection(button.dataset.reportSection));
 }
 $("#tutorial-help").addEventListener("click", openTutorial);
+$("#rail-logout").addEventListener("click", () => $("#logout").click());
+startTopbarClock();
 $("#tutorial-help-login").addEventListener("click", openTutorial);
 $("#tutorial-close").addEventListener("click", closeTutorial);
 $("#tutorial-dialog").addEventListener("close", rememberTutorialCompletion);
@@ -1062,6 +1198,68 @@ async function applyCatalogImport() {
   }
 }
 
+// ---------- Boleta / factura (registro interno; la validación final la hace el servidor) ----------
+function rutVerifierDigit(body) {
+  let sum = 0;
+  let factor = 2;
+  for (const digit of [...String(body)].reverse()) {
+    sum += Number(digit) * factor;
+    factor = factor === 7 ? 2 : factor + 1;
+  }
+  const rest = 11 - (sum % 11);
+  return rest === 11 ? "0" : rest === 10 ? "K" : String(rest);
+}
+
+function normalizeRut(rut) {
+  const clean = String(rut ?? "").trim().toUpperCase().replaceAll(".", "").replaceAll(" ", "");
+  const index = clean.lastIndexOf("-");
+  if (index < 0 && clean.length < 2) return null;
+  const body = (index >= 0 ? clean.slice(0, index) : clean.slice(0, -1)).trim().replace(/^0+/, "");
+  const dv = (index >= 0 ? clean.slice(index + 1) : clean.slice(-1)).trim();
+  if (!/^\d{7,8}$/.test(body) || !/^[0-9K]$/.test(dv) || rutVerifierDigit(body) !== dv) return null;
+  return `${body}-${dv}`;
+}
+
+function selectedDocumentType() {
+  return document.querySelector('input[name="sale-document-type"]:checked')?.value === "factura" ? "factura" : "boleta";
+}
+
+function saleDocumentRequest() {
+  if (selectedDocumentType() !== "factura") return { tipo_documento: "boleta" };
+  return {
+    tipo_documento: "factura",
+    rut_receptor: $("#invoice-rut").value.trim(),
+    razon_social: $("#invoice-business-name").value.trim(),
+    giro: $("#invoice-activity").value.trim(),
+    direccion_receptor: $("#invoice-address").value.trim(),
+  };
+}
+
+function syncSaleDocument() {
+  const invoice = selectedDocumentType() === "factura";
+  $("#invoice-fields").hidden = !invoice;
+  const rut = $("#invoice-rut").value.trim();
+  const state = $("#invoice-rut-state");
+  if (!invoice || !rut) {
+    state.textContent = "";
+    state.className = "rut-state";
+    return;
+  }
+  const valid = normalizeRut(rut);
+  state.textContent = valid ? `✓ ${valid}` : "RUT inválido";
+  state.className = valid ? "rut-state ok" : "rut-state error";
+}
+
+function resetSaleDocument() {
+  const boleta = document.querySelector('input[name="sale-document-type"][value="boleta"]');
+  if (boleta) boleta.checked = true;
+  for (const id of ["#invoice-rut", "#invoice-business-name", "#invoice-activity", "#invoice-address"]) $(id).value = "";
+  syncSaleDocument();
+}
+
+for (const radio of document.querySelectorAll('input[name="sale-document-type"]')) radio.addEventListener("change", syncSaleDocument);
+$("#invoice-rut").addEventListener("input", syncSaleDocument);
+
 async function checkout() {
   const button = $("#checkout");
   button.disabled = true;
@@ -1079,9 +1277,11 @@ async function checkout() {
         items: [...cart.values()].map(({ id, quantity }) => ({ product_id: id, quantity })),
         ...discountRequest(),
         pagos: collectPayments(),
+        documento: saleDocumentRequest(),
       }),
     });
     clearCart(false);
+    resetSaleDocument();
     void updateCustomerDisplay({   // sin await: un fallo o una demora de la pantalla no puede retrasar el comprobante
       type: "gracias",
       total: sale.total_clp,
@@ -1566,7 +1766,7 @@ async function downloadReportCsv(path, statusSelector) {
     anchor.click();
     anchor.remove();
     setTimeout(() => URL.revokeObjectURL(url), 60_000);
-    showStatus(statusSelector, "Archivo CSV descargado.");
+    showStatus(statusSelector, "Archivo descargado.");
   } catch (error) {
     showStatus(statusSelector, error.message, true);
   }
@@ -1650,6 +1850,16 @@ document.querySelectorAll("[data-report-export]").forEach((button) => {
     const query = salesReportQuery(1);
     query.set("conjunto", button.dataset.reportExport);
     downloadReportCsv(`/api/reports/sales/export.csv?${query}`, "#sales-report-status");
+  });
+});
+document.querySelectorAll("[data-report-file]").forEach((button) => {
+  button.addEventListener("click", () => {
+    const format = button.dataset.format === "pdf" ? "pdf" : "xlsx";
+    if (button.dataset.reportFile === "inventory") {
+      downloadReportCsv(`/api/reports/inventory/export.${format}?${inventoryReportQuery()}`, "#inventory-report-status");
+    } else {
+      downloadReportCsv(`/api/reports/sales/export.${format}?${salesReportQuery(1)}`, "#sales-report-status");
+    }
   });
 });
 $("#cash-close-form").addEventListener("submit", async (event) => {
@@ -1745,6 +1955,14 @@ async function openReceipt(id) {
     const content = $("#receipt-content");
     content.replaceChildren();
     const metadata = node("p", "receipt-meta");
+    metadata.append(node("strong", "receipt-document", sale.document_type === "factura" ? "FACTURA (registro interno)" : "BOLETA (registro interno)"));
+    metadata.append(document.createElement("br"));
+    if (sale.document_type === "factura") {
+      for (const line of [`RUT: ${sale.receiver_rut}`, `Razón social: ${sale.receiver_business_name}`, `Giro: ${sale.receiver_activity}`, `Dirección: ${sale.receiver_address}`]) {
+        metadata.append(document.createTextNode(line));
+        metadata.append(document.createElement("br"));
+      }
+    }
     metadata.append(document.createTextNode(`Venta ${sale.id} · ${formatDate(sale.created_at)} · ${sale.cashier}`));
     metadata.append(document.createElement("br"));
     metadata.append(document.createTextNode(sale.ticket_code ? `Ticket analizador: ${sale.ticket_code}` : "Venta directa"));
@@ -1817,6 +2035,222 @@ $("#logout").addEventListener("click", async () => {
   clearCart();
 });
 
+// ---------- Promociones de pantalla (usa /api/promotions/admin, que ya existía) ----------
+let promotionsCache = [];
+
+function promotionFormData(promotion, overrides = {}) {
+  const form = new FormData();
+  const values = { ...promotion, ...overrides };
+  for (const key of ["title", "subtitle", "validity", "file_type"]) form.append(key, values[key] ?? "");
+  form.append("duration_seconds", String(values.duration_seconds));
+  form.append("display_order", String(values.display_order));
+  if (values.active) form.append("active", "on");
+  return form;
+}
+
+function resetPromotionForm() {
+  $("#promotion-form").reset();
+  $("#promotion-id").value = "";
+  $("#promotion-form-summary").textContent = "Nueva promoción";
+  $("#cancel-promotion-edit").hidden = true;
+}
+
+function editPromotion(promotion) {
+  $("#promotion-id").value = promotion.id;
+  $("#promotion-title").value = promotion.title;
+  $("#promotion-subtitle").value = promotion.subtitle ?? "";
+  $("#promotion-validity").value = promotion.validity ?? "";
+  $("#promotion-file-type").value = promotion.file_type;
+  $("#promotion-file").value = "";
+  $("#promotion-duration").value = String(promotion.duration_seconds);
+  $("#promotion-order").value = String(promotion.display_order);
+  $("#promotion-active").checked = Boolean(promotion.active);
+  $("#promotion-form-summary").textContent = `Editar: ${promotion.title}`;
+  $("#cancel-promotion-edit").hidden = false;
+  $("#promotion-form-disclosure").open = true;
+  $("#promotion-title").focus();
+}
+
+function renderPromotions() {
+  const list = $("#promotions-list");
+  list.replaceChildren();
+  if (!promotionsCache.length) {
+    const row = node("tr");
+    const cell = node("td", "muted", "No hay promociones cargadas. La pantalla del cliente muestra la bienvenida fija.");
+    cell.colSpan = 8;
+    row.append(cell);
+    list.append(row);
+    return;
+  }
+  for (const promotion of promotionsCache) {
+    const row = node("tr");
+    if (!promotion.active) row.className = "fila-inactiva";
+    const preview = node("td");
+    const media = node(promotion.file_type === "video" ? "video" : "img", "promo-thumb");
+    media.src = promotion.url;
+    if (promotion.file_type === "video") { media.muted = true; media.preload = "metadata"; } else media.alt = promotion.title;
+    preview.append(media);
+    const title = node("td");
+    title.append(node("strong", "", promotion.title));
+    if (promotion.subtitle) title.append(node("small", "promo-subtitulo", promotion.subtitle));
+    const state = node("td");
+    state.append(node("span", promotion.active ? "badge badge-ok" : "badge badge-inactivo", promotion.active ? "Activa" : "Inactiva"));
+    const actions = node("td", "acciones");
+    const edit = node("button", "text-button", "Editar");
+    edit.type = "button";
+    edit.addEventListener("click", () => editPromotion(promotion));
+    const toggle = node("button", "text-button", promotion.active ? "Desactivar" : "Activar");
+    toggle.type = "button";
+    toggle.addEventListener("click", () => savePromotionForm(promotion.id, promotionFormData(promotion, { active: !promotion.active })));
+    const remove = node("button", "text-button", "Eliminar");
+    remove.type = "button";
+    remove.addEventListener("click", () => deletePromotion(promotion));
+    actions.append(edit, toggle, remove);
+    row.append(preview, title, node("td", "", promotion.validity || "—"), node("td", "", promotion.file_type === "video" ? "Video" : "Imagen"),
+      node("td", "", `${promotion.duration_seconds} s`), node("td", "", String(promotion.display_order)), state, actions);
+    list.append(row);
+  }
+}
+
+async function loadPromotions() {
+  if (currentUser?.role !== "admin") return;
+  showStatus("#promotion-status", "Cargando promociones…");
+  try {
+    const { results } = await api("/api/promotions/admin");
+    promotionsCache = results;
+    $("#promotion-storage-notice").hidden = true;
+    $("#promotion-form-disclosure").hidden = false;
+    renderPromotions();
+    showStatus("#promotion-status", "");
+  } catch (error) {
+    // Sin R2 (binding MEDIA) el servidor responde 503: se explica y no se ofrece un formulario que fallaría.
+    promotionsCache = [];
+    renderPromotions();
+    $("#promotion-storage-notice").textContent = `${error.message} Para activarlo sigue la guía «Cómo activar R2» del documento de cambios.`;
+    $("#promotion-storage-notice").hidden = false;
+    $("#promotion-form-disclosure").hidden = true;
+    showStatus("#promotion-status", "");
+  }
+}
+
+async function savePromotionForm(id, form) {
+  showStatus("#promotion-status", "Guardando promoción…");
+  try {
+    await api(id ? `/api/promotions/admin/${encodeURIComponent(id)}` : "/api/promotions/admin", { method: id ? "PATCH" : "POST", body: form });
+    resetPromotionForm();
+    $("#promotion-form-disclosure").open = false;
+    await loadPromotions();
+    showStatus("#promotion-status", "Promoción guardada. La pantalla del cliente la toma en su próxima actualización.");
+  } catch (error) {
+    showStatus("#promotion-status", error.message, true);
+  }
+}
+
+async function deletePromotion(promotion) {
+  if (!window.confirm(`¿Eliminar la promoción «${promotion.title}» y su archivo?`)) return;
+  try {
+    await api(`/api/promotions/admin/${encodeURIComponent(promotion.id)}`, { method: "DELETE" });
+    await loadPromotions();
+    showStatus("#promotion-status", "Promoción eliminada.");
+  } catch (error) {
+    showStatus("#promotion-status", error.message, true);
+  }
+}
+
+$("#promotion-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const id = $("#promotion-id").value;
+  if (!id && !$("#promotion-file").files.length) {
+    showStatus("#promotion-status", "Selecciona un archivo para la nueva promoción.", true);
+    return;
+  }
+  void savePromotionForm(id, new FormData(event.currentTarget));
+});
+$("#cancel-promotion-edit").addEventListener("click", resetPromotionForm);
+$("#refresh-promotions").addEventListener("click", () => void loadPromotions());
+
+// ---------- Atajos de teclado (mismos que static/js/pos.js de la referencia) ----------
+// F2 o Ctrl/Cmd+K: buscador · Enter en el buscador: agrega el producto si el código coincide exacto o hay un solo resultado
+// F4: ir al pago (como abrir el cobro de la referencia; no cobra solo) · Enter en un monto de pago: Cobrar · Esc: vuelve al buscador.
+function exactProductMatch(results, term) {
+  const wanted = String(term ?? "").trim().toLowerCase();
+  if (!wanted || !Array.isArray(results)) return null;
+  const exact = results.filter((product) => [product.sku, product.barcode]
+    .some((code) => code && String(code).trim().toLowerCase() === wanted));
+  if (exact.length === 1) return exact[0];
+  return results.length === 1 ? results[0] : null;
+}
+
+function cashierScreenActive() {
+  return Boolean(currentUser) && !$("#app-panel-caja").hidden && !document.querySelector("dialog[open]");
+}
+
+function focusProductSearch() {
+  const input = $("#product-query");
+  input.focus();
+  input.select();
+}
+
+async function addProductFromSearch() {
+  const input = $("#product-query");
+  const term = input.value.trim();
+  if (term.length < 2) return;
+  clearTimeout(searchTimer);
+  try {
+    const { results } = await api(`/api/products?q=${encodeURIComponent(term)}`);
+    const match = exactProductMatch(results, term);
+    if (match && match.stock > 0) {
+      addProduct(match, 1);
+      input.value = "";
+      $("#product-results").replaceChildren();
+      return;
+    }
+    await searchProducts(term);
+    if (match) showStatus("#checkout-status", `${match.name} no tiene stock disponible.`, true);
+  } catch (error) {
+    showStatus("#checkout-status", error.message, true);
+  }
+}
+
+function goToPayment() {
+  if ($("#checkout").disabled) {
+    showStatus("#checkout-status", "Agrega productos válidos al carrito antes de pagar.", true);
+    return;
+  }
+  const amount = document.querySelector("#payment-rows .payment-amount");
+  amount?.scrollIntoView({ block: "center", behavior: "smooth" });
+  amount?.focus();
+  amount?.select();
+}
+
+$("#product-query").addEventListener("keydown", (event) => {
+  if (event.key === "Enter") {
+    event.preventDefault();
+    void addProductFromSearch();
+  } else if (event.key === "Escape") {
+    $("#product-results").replaceChildren();
+  }
+});
+$("#payment-rows").addEventListener("keydown", (event) => {
+  if (event.key === "Enter" && event.target.classList.contains("payment-amount")) {
+    event.preventDefault();
+    if (!$("#checkout").disabled) $("#checkout").click();
+  }
+});
+document.addEventListener("keydown", (event) => {
+  const ctrlK = (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k";
+  if ((event.key === "F2" || ctrlK) && cashierScreenActive()) {
+    event.preventDefault();
+    focusProductSearch();
+  } else if (event.key === "F4" && cashierScreenActive()) {
+    event.preventDefault();
+    goToPayment();
+  } else if (event.key === "Escape" && currentUser && !$("#app-panel-caja").hidden) {
+    // Los <dialog> ya se cierran con Esc; aquí solo se devuelve el foco al buscador.
+    setTimeout(() => { if (!document.querySelector("dialog[open]")) $("#product-query").focus(); }, 0);
+  }
+});
+
 $("#product-query").addEventListener("input", (event) => {
   clearTimeout(searchTimer);
   searchTimer = setTimeout(() => searchProducts(event.target.value), 180);
@@ -1865,6 +2299,15 @@ $("#clear-cart").addEventListener("click", clearCart);
 $("#refresh-history").addEventListener("click", loadHistory);
 $("#sales-history-sort").addEventListener("change", renderSaleHistory);
 $("#close-receipt").addEventListener("click", () => $("#receipt-dialog").close());
+
+$("#print-receipt").addEventListener("click", () => {
+  // Misma técnica que los reportes: oculta todo lo demás con CSS y usa el diálogo de impresión del navegador.
+  // El navegador (o el controlador de la impresora térmica) decide el papel: 80 mm por defecto, ver styles.css.
+  document.body.dataset.printReceipt = "1";
+  window.addEventListener("afterprint", () => delete document.body.dataset.printReceipt, { once: true });
+  window.print();
+  setTimeout(() => delete document.body.dataset.printReceipt, 60_000);
+});
 $("#close-void").addEventListener("click", () => $("#void-dialog").close());
 $("#void-form").addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -1941,8 +2384,8 @@ addPaymentRow("efectivo", true);
 
 if (!hasCompletedTutorial()) openTutorial();
 
-if (sessionStorage.getItem("pos-token")) {
-  // La pantalla del cliente exige sesión: se abre sin «noopener» para que herede la sesión (sessionStorage) y, si ya estaba abierta, se le envía el token vigente.
+// La pantalla del cliente exige sesión: se abre sin «noopener» para que herede la sesión (sessionStorage) y, si ya estaba abierta, se le envía el token vigente.
+// Se registra siempre (no solo si había sesión al cargar), para que funcione también después de iniciar sesión sin recargar.
 document.querySelector("#open-customer-screen")?.addEventListener("click", (event) => {
   event.preventDefault();
   const token = sessionStorage.getItem("pos-token");
@@ -1950,8 +2393,151 @@ document.querySelector("#open-customer-screen")?.addEventListener("click", (even
   if (opened && token) setTimeout(() => opened.postMessage({ type: "pos-token", token }, location.origin), 800);
 });
 
-api("/api/auth/me").then(({ user }) => setSession(user)).catch(() => {
+if (sessionStorage.getItem("pos-token")) {
+  api("/api/auth/me").then(({ user }) => setSession(user)).catch(() => {
     sessionStorage.removeItem("pos-token");
     setSession(null);
   });
 }
+
+// Ajuste de precios masivo (portado de apps/inventario/precios.py). El servidor recalcula todo al aplicar.
+let priceAdjustmentPreviewKey = "";
+
+function priceAdjustmentRequest() {
+  const kind = $("#price-adjustment-kind").value;
+  const up = $("#price-adjustment-direction").value === "aumentar";
+  const body = {
+    tipo: kind,
+    alcance: $("#price-adjustment-scope").value,
+    categoria_id: $("#price-adjustment-category").value,
+    omitir: $("#price-adjustment-protect").checked ? "1" : "0",
+  };
+  if (kind === "margen") {
+    body.sentido = up ? "subir" : "bajar";
+    body.porcentaje = $("#price-adjustment-value").value.trim();
+  } else {
+    body.sentido = up ? "aumentar" : "disminuir";
+    body.campo = $("#price-adjustment-field").value;
+    body.tipo_valor = $("#price-adjustment-mode").value;
+    body.valor = $("#price-adjustment-value").value.trim();
+  }
+  return body;
+}
+
+function syncPriceAdjustmentForm() {
+  const kind = $("#price-adjustment-kind").value;
+  for (const field of document.querySelectorAll("[data-price-kind]")) field.hidden = field.dataset.priceKind !== kind;
+  $("#price-adjustment-category-field").hidden = $("#price-adjustment-scope").value !== "categoria";
+  const amount = kind === "personalizado" && $("#price-adjustment-mode").value === "monto";
+  $("#price-adjustment-value-label").textContent = amount ? "Monto ($ CLP)" : "Porcentaje (%)";
+  // Cualquier cambio invalida la vista previa: hay que volver a comprobar antes de aplicar.
+  priceAdjustmentPreviewKey = "";
+  $("#apply-price-adjustment").disabled = true;
+}
+
+function renderPriceAdjustmentPreview(result, applied = false) {
+  $("#price-adjustment-preview").hidden = false;
+  $("#price-adjustment-preview-title").textContent = applied ? "Cambios aplicados" : "Vista previa";
+  const parts = [`${result.regla}${result.categoria ? ` · categoría ${result.categoria}` : " · todos los productos"}.`,
+    `${result.total} producto(s) ${applied ? "cambiaron" : "cambiarían"} de precio`];
+  if (result.omitidos) parts.push(`${result.omitidos} omitido(s) por protección`);
+  if (result.sin_costo) parts.push(`${result.sin_costo} sin costo verificado (no se ajustan)`);
+  if (result.total > result.filas.length) parts.push(`se muestran los primeros ${result.filas.length}`);
+  $("#price-adjustment-preview-summary").textContent = parts.join(" · ") + ".";
+  const rows = result.filas.map((row) => {
+    const tr = node("tr");
+    tr.append(node("td", "", row.sku), node("td", "", row.nombre), node("td", "", row.categoria || "—"),
+      node("td", "numeric", money(row.anterior)), node("td", "numeric", money(row.nuevo)));
+    return tr;
+  });
+  if (!rows.length) {
+    const tr = node("tr");
+    const td = node("td", "muted", "Ningún producto cambiaría de precio con esta regla.");
+    td.colSpan = 5;
+    tr.append(td);
+    rows.push(tr);
+  }
+  $("#price-adjustment-preview-rows").replaceChildren(...rows);
+}
+
+async function loadPriceAdjustments() {
+  if (currentUser?.role !== "admin") return;
+  try {
+    const [categories, history] = await Promise.all([api("/api/categories"), api("/api/price-adjustments")]);
+    const select = $("#price-adjustment-category");
+    const selected = select.value;
+    const empty = node("option", "", "— Elige la categoría —");
+    empty.value = "";
+    select.replaceChildren(empty, ...categories.results.filter((item) => item.active).map((item) => {
+      const option = node("option", "", item.name);
+      option.value = item.id;
+      return option;
+    }));
+    select.value = selected;
+    const rows = history.ajustes.map((item) => {
+      const tr = node("tr");
+      const sample = node("td");
+      if (item.detalle.length) {
+        const details = node("details");
+        details.append(node("summary", "", `${item.detalle.length} ejemplo(s)`),
+          node("p", "muted", item.detalle.map((row) => `${row.sku || row.nombre}: ${money(row.anterior)} → ${money(row.nuevo)}`).join(" · ")));
+        sample.append(details);
+      }
+      tr.append(node("td", "", formatDate(item.created_at)), node("td", "", item.created_by), node("td", "", item.rule),
+        node("td", "", item.scope === "categoria" ? `Categoría: ${item.category_name}` : "Todos"),
+        node("td", "numeric", String(item.affected_products)), node("td", "numeric", String(item.skipped_products)), sample);
+      return tr;
+    });
+    if (!rows.length) {
+      const tr = node("tr");
+      const td = node("td", "muted", "Aún no hay ajustes de precios.");
+      td.colSpan = 7;
+      tr.append(td);
+      rows.push(tr);
+    }
+    $("#price-adjustment-history").replaceChildren(...rows);
+  } catch (error) {
+    showStatus("#price-adjustment-status", error.message, true);
+  }
+}
+
+for (const id of ["#price-adjustment-kind", "#price-adjustment-scope", "#price-adjustment-category", "#price-adjustment-field", "#price-adjustment-direction", "#price-adjustment-mode", "#price-adjustment-protect"]) {
+  $(id).addEventListener("change", syncPriceAdjustmentForm);
+}
+$("#price-adjustment-value").addEventListener("input", syncPriceAdjustmentForm);
+$("#refresh-price-adjustments").addEventListener("click", () => void loadPriceAdjustments());
+
+$("#price-adjustment-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const body = priceAdjustmentRequest();
+  showStatus("#price-adjustment-status", "Calculando vista previa…");
+  try {
+    const result = await api("/api/price-adjustments/preview", { method: "POST", body: JSON.stringify(body) });
+    renderPriceAdjustmentPreview(result);
+    priceAdjustmentPreviewKey = result.total ? JSON.stringify(body) : "";
+    $("#apply-price-adjustment").disabled = !result.total;
+    showStatus("#price-adjustment-status", `Vista previa: ${result.total} producto(s) cambiarían de precio. Revisa y luego aplica.`);
+  } catch (error) {
+    $("#price-adjustment-preview").hidden = true;
+    showStatus("#price-adjustment-status", `No se pudo calcular la vista previa: ${error.message}`, true);
+  }
+});
+
+$("#apply-price-adjustment").addEventListener("click", async () => {
+  const body = priceAdjustmentRequest();
+  if (!priceAdjustmentPreviewKey || priceAdjustmentPreviewKey !== JSON.stringify(body)) {
+    showStatus("#price-adjustment-status", "Vuelve a calcular la vista previa antes de aplicar.", true);
+    return;
+  }
+  if (!window.confirm("¿Aplicar este ajuste de precios? Quedará registrado en el historial y en Auditoría.")) return;
+  $("#apply-price-adjustment").disabled = true;
+  try {
+    const result = await api("/api/price-adjustments", { method: "POST", body: JSON.stringify(body) });
+    priceAdjustmentPreviewKey = "";
+    renderPriceAdjustmentPreview(result, true);
+    showStatus("#price-adjustment-status", result.mensaje);
+    await loadPriceAdjustments();
+  } catch (error) {
+    showStatus("#price-adjustment-status", `No se pudo aplicar el ajuste: ${error.message}`, true);
+  }
+});

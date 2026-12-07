@@ -3,18 +3,71 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#14263d">
+    <meta name="theme-color" content="#0B3A75">
+    <link rel="icon" type="image/svg+xml" href="/logo.svg">
     <title>Punto Aparte · Punto de venta</title>
     <link rel="stylesheet" href="/styles.css">
     <script type="module" src="/app.js"></script>
   </head>
-  <body>
+  <body class="fondo-azul">
+    <aside id="app-navigation" class="sidebar" hidden>
+      <nav class="sidebar-rail" aria-label="Secciones del POS">
+        <span class="sidebar-logo"><img src="/logo.svg" alt="Librería Punto Aparte"></span>
+        <button class="sidebar-rail-item" type="button" data-app-section="inicio" data-nav-group="inicio" title="Inicio" aria-label="Inicio"><svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg></button>
+        <button class="sidebar-rail-item" type="button" data-app-section="caja" data-nav-group="caja" title="Punto de Venta" aria-label="Punto de Venta"><svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 11.4a1 1 0 001 .8h8.9a1 1 0 001-.8L20 7H6"/></svg></button>
+        <button class="sidebar-rail-item" type="button" data-app-section="productos" data-nav-group="inventario" title="Inventario" aria-label="Inventario" data-admin-only hidden><svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg></button>
+        <button class="sidebar-rail-item" type="button" data-app-section="descuentos" data-nav-group="descuentos" title="Precios y Promociones" aria-label="Precios y Promociones" data-admin-only hidden><svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4 12 4.8H4v8l8.6 8.6a2 2 0 0 0 2.8 0l5.2-5.2a2 2 0 0 0 0-2.8z"/><circle cx="7.5" cy="7.5" r="1.3"/></svg></button>
+        <button class="sidebar-rail-item" type="button" data-app-section="reportes" data-nav-group="reportes" title="Reportes" aria-label="Reportes" data-admin-only hidden><svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/></svg></button>
+        <button class="sidebar-rail-item" type="button" data-app-section="auditoria" data-nav-group="auditoria" title="Auditoría" aria-label="Auditoría" data-admin-only hidden><svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6l8-3z"/><path d="M9 12l2 2 4-4"/></svg></button>
+        <span class="sidebar-rail-pie">
+          <button class="sidebar-rail-item" type="button" data-app-section="personal" data-nav-group="personal" title="Personal y cuentas" aria-label="Personal y cuentas" data-admin-only hidden><svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><circle cx="17.5" cy="9" r="2.5"/><path d="M17 14.2c2.6.2 4.5 2.1 4.5 5.8"/></svg></button>
+          <button id="rail-logout" class="sidebar-rail-item" type="button" title="Cerrar sesión" aria-label="Cerrar sesión"><svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg></button>
+        </span>
+      </nav>
+      <nav class="sidebar-subpanel" aria-label="Sub-módulos de la sección">
+      <div class="sidebar-subgrupo" data-nav-group-panel="inicio" hidden>
+        <p class="sidebar-subpanel-titulo">Inicio</p>
+        <button type="button" data-app-section="inicio">Resumen</button>
+      </div>
+      <div class="sidebar-subgrupo" data-nav-group-panel="caja" hidden>
+        <p class="sidebar-subpanel-titulo">Punto de Venta</p>
+        <button type="button" data-app-section="caja">Terminal POS</button>
+      </div>
+      <div class="sidebar-subgrupo" data-nav-group-panel="inventario" hidden>
+        <p class="sidebar-subpanel-titulo">Inventario</p>
+        <button type="button" data-app-section="productos">Productos</button>
+        <button type="button" data-app-section="catalogo">Catálogo</button>
+        <button type="button" data-app-section="inventario">Cargas de stock</button>
+      </div>
+      <div class="sidebar-subgrupo" data-nav-group-panel="descuentos" hidden>
+        <p class="sidebar-subpanel-titulo">Precios y Promociones</p>
+        <button type="button" data-app-section="descuentos">Descuentos</button>
+        <button type="button" data-app-section="promociones">Promociones de Pantalla</button>
+        <button type="button" data-app-section="precios">Ajuste de Precios</button>
+      </div>
+      <div class="sidebar-subgrupo" data-nav-group-panel="reportes" hidden>
+        <p class="sidebar-subpanel-titulo">Reportes</p>
+        <button type="button" data-report-section="ventas">Reporte de Ventas</button>
+        <button type="button" data-report-section="inventario">Reporte de Inventario</button>
+        <button type="button" data-report-section="cierre">Cierre de Caja</button>
+      </div>
+      <div class="sidebar-subgrupo" data-nav-group-panel="auditoria" hidden>
+        <p class="sidebar-subpanel-titulo">Auditoría</p>
+        <button type="button" data-app-section="auditoria">Registro de eventos</button>
+      </div>
+      <div class="sidebar-subgrupo" data-nav-group-panel="personal" hidden>
+        <p class="sidebar-subpanel-titulo">Personal</p>
+        <button type="button" data-app-section="personal">Cuentas y contraseñas</button>
+      </div>
+      </nav>
+    </aside>
     <header class="topbar">
-      <a class="brand" href="/">Punto Aparte <span>Punto de venta</span></a>
-      <div id="staff-bar" class="staff-bar" hidden>
-        <span id="staff-name"></span>
-        <button id="tutorial-help" class="button button-quiet" type="button" aria-haspopup="dialog">Ayuda rápida</button>
-        <button id="logout" class="button button-quiet" type="button">Cerrar sesión</button>
+      <p id="topbar-title" class="topbar-titulo">Punto de Venta</p>
+      <div id="staff-bar" class="staff-bar topbar-derecha" hidden>
+        <span class="topbar-reloj" data-reloj></span>
+        <span class="topbar-usuario"><span id="staff-name" class="topbar-nombre"></span><span id="staff-role" class="badge"></span></span>
+        <button id="tutorial-help" class="button button-quiet button-small" type="button" aria-haspopup="dialog">Ayuda rápida</button>
+        <button id="logout" class="button button-outline button-small" type="button"><svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg> Salir</button>
       </div>
     </header>
     <main>
@@ -31,15 +84,81 @@
       </section>
 
       <section id="pos-view" hidden>
-        <nav id="app-navigation" class="section-navigation" aria-label="Secciones del POS" hidden>
-          <button class="section-tab" type="button" data-app-section="caja" aria-pressed="true">Caja</button>
-          <button class="section-tab" type="button" data-app-section="catalogo" data-admin-only hidden aria-pressed="false">Catálogo</button>
-          <button class="section-tab" type="button" data-app-section="productos" data-admin-only hidden aria-pressed="false">Productos</button>
-          <button class="section-tab" type="button" data-app-section="inventario" data-admin-only hidden aria-pressed="false">Inventario</button>
-          <button class="section-tab" type="button" data-app-section="descuentos" data-admin-only hidden aria-pressed="false">Descuentos</button>
-          <button class="section-tab" type="button" data-app-section="personal" data-admin-only hidden aria-pressed="false">Personal</button>
-          <button class="section-tab" type="button" data-app-section="reportes" data-admin-only hidden aria-pressed="false">Reportes</button>
-        </nav>
+        <section id="app-panel-inicio" class="home-panel" data-app-panel="inicio" hidden>
+          <div class="encabezado">
+            <h1 id="home-greeting">Hola</h1>
+            <p id="home-subtitle" class="muted">Este es el resumen del local.</p>
+          </div>
+          <div id="home-admin" hidden>
+            <div class="kpi-grid">
+              <article class="kpi">
+                <div id="home-sales-total-icon" class="kpi-icono"><svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v20"/><path d="M17 6.5C16 5 14.2 4.5 12 4.5c-2.8 0-4.5 1.2-4.5 3s1.7 2.8 4.5 3.5 4.5 1.7 4.5 3.5-1.7 3-4.5 3c-2.4 0-4.2-.8-5.2-2.5"/></svg></div>
+                <div>
+                  <p class="kpi-etiqueta">Ventas del día</p>
+                  <p id="home-sales-total" class="kpi-valor">—</p>
+                  <p id="home-sales-total-detail" class="kpi-detalle"></p>
+                </div>
+              </article>
+              <article class="kpi">
+                <div id="home-low-stock-icon" class="kpi-icono"><svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l10 18H2L12 3z"/><path d="M12 10v5"/><path d="M12 18h.01"/></svg></div>
+                <div>
+                  <p class="kpi-etiqueta">Productos con stock bajo</p>
+                  <p id="home-low-stock" class="kpi-valor">—</p>
+                  <p id="home-low-stock-detail" class="kpi-detalle"></p>
+                </div>
+              </article>
+              <article class="kpi">
+                <div id="home-staff-icon" class="kpi-icono"><svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><circle cx="17.5" cy="9" r="2.5"/><path d="M17 14.2c2.6.2 4.5 2.1 4.5 5.8"/></svg></div>
+                <div>
+                  <p class="kpi-etiqueta">Usuarios activos</p>
+                  <p id="home-staff" class="kpi-valor">—</p>
+                  <p id="home-staff-detail" class="kpi-detalle"></p>
+                </div>
+              </article>
+              <article class="kpi">
+                <div id="home-promotions-icon" class="kpi-icono"><svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11v2a1 1 0 001 1h2l5 4V6L6 10H4a1 1 0 00-1 1z"/><path d="M15 9a4 4 0 010 6"/><path d="M18 6.5a8 8 0 010 11"/></svg></div>
+                <div>
+                  <p class="kpi-etiqueta">Promociones activas en pantalla</p>
+                  <p id="home-promotions" class="kpi-valor">—</p>
+                  <p id="home-promotions-detail" class="kpi-detalle"></p>
+                </div>
+              </article>
+              <article class="kpi">
+                <div id="home-sales-count-icon" class="kpi-icono"><svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2V2z"/><path d="M9 7h6M9 11h6"/></svg></div>
+                <div>
+                  <p class="kpi-etiqueta">Transacciones del día</p>
+                  <p id="home-sales-count" class="kpi-valor">—</p>
+                  <p id="home-sales-count-detail" class="kpi-detalle"></p>
+                </div>
+              </article>
+            </div>
+            <h2 class="seccion-titulo">Accesos rápidos</h2>
+            <div class="accesos">
+              <button class="acceso" type="button" data-app-section="caja"><svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 11.4a1 1 0 001 .8h8.9a1 1 0 001-.8L20 7H6"/></svg> Comenzar a vender</button>
+              <button class="acceso" type="button" data-app-section="productos"><svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg> Gestionar inventario</button>
+              <button class="acceso" type="button" data-app-section="descuentos"><svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4 12 4.8H4v8l8.6 8.6a2 2 0 0 0 2.8 0l5.2-5.2a2 2 0 0 0 0-2.8z"/><circle cx="7.5" cy="7.5" r="1.3"/></svg> Descuentos</button>
+              <button class="acceso" type="button" data-app-section="promociones"><svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11v2a1 1 0 001 1h2l5 4V6L6 10H4a1 1 0 00-1 1z"/><path d="M15 9a4 4 0 010 6"/><path d="M18 6.5a8 8 0 010 11"/></svg> Promociones de la pantalla</button>
+              <button class="acceso" type="button" data-app-section="reportes"><svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/></svg> Ver reportes</button>
+              <button class="acceso" type="button" data-app-section="auditoria"><svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6l8-3z"/><path d="M9 12l2 2 4-4"/></svg> Auditoría</button>
+              <button class="acceso" type="button" data-app-section="personal"><svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><circle cx="17.5" cy="9" r="2.5"/><path d="M17 14.2c2.6.2 4.5 2.1 4.5 5.8"/></svg> Administrar personal</button>
+            </div>
+          </div>
+          <div id="home-cashier" class="cajero-grid" hidden>
+            <button class="pos-tarjeta" type="button" data-app-section="caja">
+              <svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 11.4a1 1 0 001 .8h8.9a1 1 0 001-.8L20 7H6"/></svg>
+              <span class="pos-tarjeta-titulo">Abrir Punto de Venta</span>
+              <span class="pos-tarjeta-texto">Busca los productos o importa el ticket del analizador, revisa el total y cobra al cliente.</span>
+              <span class="pos-boton">Comenzar a vender <svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16"/><path d="M14 6l6 6-6 6"/></svg></span>
+            </button>
+            <section class="card resumen">
+              <h2>Resumen de tus ventas de hoy</h2>
+              <div class="resumen-fila"><span>Ventas realizadas</span><strong id="home-cashier-count">—</strong></div>
+              <div class="resumen-fila"><span>Total vendido</span><strong id="home-cashier-total">—</strong></div>
+              <p id="home-cashier-note" class="resumen-nota"></p>
+            </section>
+          </div>
+          <p id="home-status" class="status" role="status"></p>
+        </section>
 
         <section id="app-panel-caja" data-app-panel="caja">
           <div class="page-heading">
@@ -54,24 +173,21 @@
           <div class="workspace">
             <section class="card search-panel">
             <h2>Productos</h2>
-            <label class="search-label">Buscar productos
-              <input id="product-query" type="search" autocomplete="off" placeholder="Nombre, SKU o código de barras">
-            </label>
-            <ul id="product-results" class="product-results" aria-live="polite"></ul>
-            <details class="ticket-import workflow-disclosure">
-              <summary>Importar ticket del analizador</summary>
-              <div class="disclosure-content">
-              <p>El ticket aporta identificadores y cantidades. El POS consulta sus precios y stock actuales.</p>
-              <form id="ticket-form">
-                <label for="ticket-code">Código de ticket</label>
+            <div class="pos-barra">
+              <label class="search-label">Buscar productos
+                <input id="product-query" type="search" autocomplete="off" placeholder="Escanea el código de barras o busca · F2 / Ctrl+K" aria-keyshortcuts="F2 Control+K">
+              </label>
+              <form id="ticket-form" class="ticket-import">
+                <label for="ticket-code">Ticket del analizador</label>
                 <div class="inline-form">
-                  <input id="ticket-code" class="ticket-code-input" type="text" maxlength="160" autocomplete="off" autocapitalize="characters" spellcheck="false" required>
+                  <input id="ticket-code" class="ticket-code-input" type="text" maxlength="160" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Ej.: T-0001" required>
                   <button class="button button-secondary" type="submit">Importar</button>
                 </div>
               </form>
-              <p id="ticket-status" class="status" role="status"></p>
-              </div>
-            </details>
+            </div>
+            <p class="muted ticket-help">El ticket aporta identificadores y cantidades. El POS consulta sus precios y stock actuales.</p>
+            <p id="ticket-status" class="status" role="status"></p>
+            <ul id="product-results" class="product-results" aria-live="polite"></ul>
             </section>
 
             <section class="card cart-panel">
@@ -94,11 +210,26 @@
               <p id="quote-status" class="status" role="status"></p>
             </section>
             <div class="total-row"><span>Total actual</span><strong id="cart-total">$0</strong></div>
+            <fieldset id="sale-document" class="sale-document">
+              <legend>Comprobante</legend>
+              <div class="sale-document-options">
+                <label class="checkbox-label"><input type="radio" name="sale-document-type" value="boleta" checked> Boleta</label>
+                <label class="checkbox-label"><input type="radio" name="sale-document-type" value="factura"> Factura</label>
+              </div>
+              <div id="invoice-fields" class="form-grid invoice-fields" hidden>
+                <label>RUT receptor <span id="invoice-rut-state" class="rut-state" aria-live="polite"></span><input id="invoice-rut" autocomplete="off" maxlength="14" placeholder="76.123.456-K"></label>
+                <label>Razón social<input id="invoice-business-name" autocomplete="off" maxlength="200" placeholder="Ej.: Distribuidora SpA"></label>
+                <label>Giro<input id="invoice-activity" autocomplete="off" maxlength="150" placeholder="Ej.: Venta de libros y papelería"></label>
+                <label>Dirección comercial<input id="invoice-address" autocomplete="off" maxlength="250" placeholder="Ej.: Providencia 1234"></label>
+              </div>
+              <p class="muted sale-document-note">Solo se registra en el POS. No emite boleta ni factura electrónica ante el SII.</p>
+            </fieldset>
             <section class="payment-section">
               <div class="section-title"><h3>Pagos</h3><button id="add-payment" class="text-button" type="button">Agregar pago</button></div>
               <div id="payment-rows"></div>
             </section>
             <button id="checkout" class="button checkout-button" type="button" disabled>Cobrar</button>
+            <p class="pos-aviso">Atajos: <strong>F2 / Ctrl+K</strong> buscador · <strong>Enter</strong> agrega el código exacto · <strong>F4</strong> ir al pago · <strong>Enter</strong> en el monto cobra · <strong>Esc</strong> cerrar</p>
             <p id="checkout-status" class="status" role="status"></p>
             </section>
           </div>
@@ -259,6 +390,93 @@
             <ul id="discount-rules-list" class="lookup-list"></ul>
           </section>
 
+          <section id="app-panel-promociones" class="card admin-section promotion-admin" data-app-panel="promociones" hidden>
+            <div class="page-heading">
+              <div><p class="eyebrow">Administración</p><h1>Promociones de pantalla</h1><p class="muted">Imágenes y videos del carrusel que ve el cliente cuando no hay una venta en curso.</p></div>
+              <button id="refresh-promotions" class="button button-quiet" type="button">Actualizar</button>
+            </div>
+            <p id="promotion-storage-notice" class="data-notice" role="status" hidden></p>
+            <details id="promotion-form-disclosure" class="workflow-disclosure">
+              <summary id="promotion-form-summary">Nueva promoción</summary>
+              <form id="promotion-form" class="catalog-form">
+                <input id="promotion-id" type="hidden">
+                <div class="form-grid">
+                  <label>Título<input id="promotion-title" name="title" required maxlength="120"></label>
+                  <label>Subtítulo / descuento<input id="promotion-subtitle" name="subtitle" maxlength="200" placeholder="Ej.: 20% en cuadernos"></label>
+                  <label>Vigencia<input id="promotion-validity" name="validity" maxlength="100" placeholder="Ej.: hasta el 31 de marzo"></label>
+                  <label>Tipo de archivo<select id="promotion-file-type" name="file_type" required><option value="image">Imagen (JPG, PNG, WEBP, GIF · máx. 10 MB)</option><option value="video">Video (MP4, WEBM, OGG · máx. 50 MB)</option></select></label>
+                  <label>Archivo<input id="promotion-file" name="file" type="file" accept=".jpg,.jpeg,.png,.webp,.gif,.mp4,.webm,.ogg"></label>
+                  <label>Duración en pantalla (segundos)<input id="promotion-duration" name="duration_seconds" type="number" min="1" max="120" step="1" value="8" required></label>
+                  <label>Orden<input id="promotion-order" name="display_order" type="number" min="0" max="999" step="1" value="0" required></label>
+                  <label class="checkbox-label"><input id="promotion-active" name="active" type="checkbox" checked> Activa</label>
+                </div>
+                <p class="muted">Al editar, deja el archivo vacío para conservar el actual. Si cambias entre imagen y video, debes subir un archivo nuevo.</p>
+                <div class="inline-actions">
+                  <button class="button" type="submit">Guardar promoción</button>
+                  <button id="cancel-promotion-edit" class="button button-quiet" type="button" hidden>Cancelar edición</button>
+                </div>
+              </form>
+            </details>
+            <p id="promotion-status" class="status" role="status"></p>
+            <div class="report-table-scroll"><table class="report-table promotion-table">
+              <thead><tr><th>Vista previa</th><th>Título</th><th>Vigencia</th><th>Tipo</th><th>Duración</th><th>Orden</th><th>Estado</th><th>Acciones</th></tr></thead>
+              <tbody id="promotions-list"></tbody>
+            </table></div>
+          </section>
+
+          <section id="app-panel-precios" class="card admin-section price-adjustments" data-app-panel="precios" hidden>
+            <div class="page-heading">
+              <div><p class="eyebrow">Administración</p><h1>Ajuste de precios</h1><p class="muted">Cambia precios de muchos productos a la vez. Primero revisa la vista previa; nada se guarda hasta que aplicas.</p></div>
+              <button id="refresh-price-adjustments" class="button button-quiet" type="button">Actualizar historial</button>
+            </div>
+            <p class="data-notice"><strong>Aviso:</strong> el cálculo usa el precio actual de cada producto y redondea a peso entero. Con la protección activa se omiten los productos cuyo nuevo precio de venta quedaría bajo su costo. Los productos con costo sin verificar no se ajustan aquí: edítalos uno a uno en Productos.</p>
+            <form id="price-adjustment-form" class="catalog-form" autocomplete="off">
+              <div class="form-grid">
+                <label>Tipo de ajuste<select id="price-adjustment-kind">
+                  <option value="margen">% sobre el precio de venta (fijar margen)</option>
+                  <option value="personalizado">Cambio personalizado</option>
+                </select></label>
+                <label>Alcance<select id="price-adjustment-scope">
+                  <option value="todos">Todos los productos activos</option>
+                  <option value="categoria">Por categoría específica</option>
+                </select></label>
+                <label id="price-adjustment-category-field" hidden>Categoría<select id="price-adjustment-category"></select></label>
+                <label data-price-kind="personalizado" hidden>Precio a modificar<select id="price-adjustment-field">
+                  <option value="venta">Precio de venta</option>
+                  <option value="costo">Precio de costo</option>
+                </select></label>
+                <label>Acción<select id="price-adjustment-direction">
+                  <option value="aumentar">Subir / aumentar</option>
+                  <option value="disminuir">Bajar / disminuir</option>
+                </select></label>
+                <label data-price-kind="personalizado" hidden>Tipo de valor<select id="price-adjustment-mode">
+                  <option value="porcentaje">Porcentaje %</option>
+                  <option value="monto">Monto fijo $ CLP</option>
+                </select></label>
+                <label><span id="price-adjustment-value-label">Porcentaje (%)</span><input id="price-adjustment-value" inputmode="decimal" required placeholder="Ej: 10" maxlength="12"></label>
+                <label class="checkbox-label"><input id="price-adjustment-protect" type="checkbox" checked> Omitir productos que quedarían bajo el costo</label>
+              </div>
+              <div class="inline-actions">
+                <button class="button button-quiet" type="submit">Vista previa</button>
+                <button id="apply-price-adjustment" class="button" type="button" disabled>Aplicar ajuste</button>
+              </div>
+            </form>
+            <p id="price-adjustment-status" class="status" role="status"></p>
+            <div id="price-adjustment-preview" hidden>
+              <h3 id="price-adjustment-preview-title">Vista previa</h3>
+              <p id="price-adjustment-preview-summary" class="muted"></p>
+              <div class="report-table-scroll"><table class="report-table">
+                <thead><tr><th>SKU</th><th>Producto</th><th>Categoría</th><th class="numeric">Antes</th><th class="numeric">Después</th></tr></thead>
+                <tbody id="price-adjustment-preview-rows"></tbody>
+              </table></div>
+            </div>
+            <h3>Historial de ajustes recientes</h3>
+            <div class="report-table-scroll"><table class="report-table">
+              <thead><tr><th>Fecha / hora</th><th>Usuario</th><th>Regla</th><th>Alcance</th><th class="numeric">Productos</th><th class="numeric">Omitidos</th><th>Muestra</th></tr></thead>
+              <tbody id="price-adjustment-history"></tbody>
+            </table></div>
+          </section>
+
           <section id="app-panel-personal" class="card admin-section staff-admin" data-app-panel="personal" hidden>
             <h1>Personal</h1>
             <h3>Personal y contraseñas</h3>
@@ -303,7 +521,6 @@
               <button class="section-tab active" type="button" data-report-section="ventas" aria-pressed="true">Ventas</button>
               <button class="section-tab" type="button" data-report-section="inventario" aria-pressed="false">Inventario</button>
               <button class="section-tab" type="button" data-report-section="cierre" aria-pressed="false">Cierre de caja</button>
-              <button class="section-tab" type="button" data-report-section="auditoria" aria-pressed="false">Auditoría</button>
             </nav>
             <section class="report-sales" data-report-panel="ventas">
               <form id="sales-report-filter" class="form-grid report-filters">
@@ -313,6 +530,8 @@
                 <div class="report-actions">
                   <button class="button button-secondary" type="submit">Aplicar filtros</button>
                   <button id="sales-report-print" class="button button-quiet" type="button">Imprimir / Guardar PDF</button>
+                  <button class="button button-quiet" type="button" data-report-file="sales" data-format="xlsx">Exportar Excel</button>
+                  <button class="button button-quiet" type="button" data-report-file="sales" data-format="pdf">Exportar PDF</button>
                 </div>
               </form>
               <details class="report-exports workflow-disclosure">
@@ -340,6 +559,8 @@
                   <button class="button button-secondary" type="submit">Aplicar filtros</button>
                   <button id="inventory-report-print" class="button button-quiet" type="button">Imprimir / Guardar PDF</button>
                   <button id="inventory-report-csv" class="button button-quiet" type="button">Exportar CSV</button>
+                  <button class="button button-quiet" type="button" data-report-file="inventory" data-format="xlsx">Exportar Excel</button>
+                  <button class="button button-quiet" type="button" data-report-file="inventory" data-format="pdf">Exportar PDF</button>
                 </div>
               </form>
               <p id="inventory-report-status" class="status" role="status"></p>
@@ -355,7 +576,13 @@
               <div id="cash-close-content" class="report-content"></div>
             </section>
 
-            <section id="audit-admin" class="audit-admin" data-report-panel="auditoria" hidden>
+          </section>
+
+          <section id="app-panel-auditoria" class="card admin-section audit-panel" data-app-panel="auditoria" hidden>
+            <div class="page-heading">
+              <div><p class="eyebrow">Administración</p><h1>Auditoría</h1></div>
+            </div>
+            <section id="audit-admin" class="audit-admin">
               <form id="audit-filter" class="form-grid report-filters">
                 <label>Tipo de evento<select id="audit-type"><option value="">Todos</option></select></label>
                 <label>Usuario<input id="audit-user" maxlength="100" placeholder="Buscar usuario"></label>
@@ -390,7 +617,7 @@
         <p class="tutorial-reopen muted">Puedes volver a abrirla desde “Ayuda rápida” o desde el acceso.</p>
       </dialog>
       <dialog id="receipt-dialog" class="receipt-dialog">
-        <div class="section-title"><h2>Comprobante</h2><button id="close-receipt" class="text-button" type="button">Cerrar</button></div>
+        <div class="section-title"><h2>Comprobante</h2><div><button id="print-receipt" class="button button-quiet" type="button">Imprimir boleta</button> <button id="close-receipt" class="text-button" type="button">Cerrar</button></div></div>
         <div id="receipt-content"></div>
       </dialog>
       <dialog id="void-dialog" class="receipt-dialog">
