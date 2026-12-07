@@ -675,3 +675,53 @@ body[data-print-receipt] .total-row strong { color: #000; font-size: 11pt; }
 
 /* Sin zoom por doble toque ni pellizco (ver no-zoom.js). */
 html { touch-action: manipulation; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+
+/* =================== Mejoras 2026-12-07 =================== */
+/* 1. Ventas en espera */
+.held-sales { display: grid; gap: .5rem; margin: 0 0 .75rem; padding: .75rem 1rem; border: 1px solid #F6D66E; border-radius: var(--radio); background: var(--aviso-suave); }
+.held-sales-list { display: grid; gap: .4rem; margin: 0; padding: 0; list-style: none; }
+.held-sale { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
+.held-sale > span { flex: 1; min-width: 12rem; font-size: .88rem; }
+/* 2. Inicio con gráficos */
+.home-charts { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; margin: 1.25rem 0; }
+.home-chart h2 { margin: 0 0 .75rem; font-size: 1rem; }
+.home-chart .section-title h2 { margin: 0; }
+.bar-chart { display: flex; align-items: flex-end; gap: .5rem; height: 190px; padding-top: 1.2rem; }
+.bar-column { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; min-width: 0; }
+.bar { width: 100%; max-width: 46px; border-radius: 8px 8px 2px 2px; background: linear-gradient(180deg, var(--azul), #1f5fae); transition: height .3s; }
+.bar-value { margin-bottom: .25rem; color: var(--texto-suave); font-size: .66rem; white-space: nowrap; overflow: hidden; max-width: 100%; text-overflow: ellipsis; }
+.bar-label { margin-top: .35rem; color: var(--texto-suave); font-size: .72rem; text-transform: capitalize; }
+.rank-list, .low-stock-list { display: grid; gap: .45rem; margin: 0; padding: 0; list-style: none; }
+.rank-list { counter-reset: rank; }
+.rank-list li, .low-stock-list li { display: flex; justify-content: space-between; gap: .75rem; padding: .4rem .55rem; border-radius: 8px; background: var(--fondo); font-size: .85rem; }
+.rank-list li::before { counter-increment: rank; content: counter(rank); min-width: 1.4rem; color: var(--azul); font-weight: 700; }
+.rank-list li > span, .low-stock-list li > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.low-stock-list li.out { background: var(--rojo-suave); }
+.low-stock-list li.out strong { color: var(--rojo); }
+@media (max-width: 1100px) { .home-charts { grid-template-columns: 1fr; } }
+/* 3. Apertura de caja */
+.cash-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; margin: 0 0 .75rem; padding: .65rem 1rem; border: 1px solid #F6D66E; border-radius: var(--radio); background: var(--aviso-suave); color: var(--aviso); font-size: .88rem; }
+.cash-banner.cash-banner-ok { border-color: #A7DDB7; background: #E7F6EC; color: #15622F; }
+/* 4. Clientes */
+.sale-customer { margin: .25rem 0 .75rem; }
+.sale-customer label { display: block; margin-bottom: .3rem; font-size: .85rem; font-weight: 600; }
+.customer-results { display: grid; gap: .25rem; margin: .35rem 0 0; padding: 0; list-style: none; }
+.customer-results button { width: 100%; padding: .45rem .6rem; border: 1px solid var(--borde); border-radius: 8px; background: var(--superficie); text-align: left; cursor: pointer; }
+.customer-results button:hover { border-color: var(--azul); }
+.customer-selected { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .5rem .75rem; border-radius: 10px; background: var(--azul-suave, #E7EEF8); }
+.customer-detail { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--borde); }
+.inactive-row td { opacity: .6; }
+.rut-state.ok { color: #15803D; }
+.rut-state.bad { color: var(--rojo); }
+/* 5. Devoluciones */
+#return-items input { width: 5rem; text-align: right; }
+.receipt-returned { color: var(--rojo); font-weight: 600; }
+/* 6/7. Reposición y etiquetas */
+.restock-days { display: inline-grid; margin: .25rem 0 1rem; }
+.labels-panel .report-table input { width: 5rem; text-align: right; }
+/* 8. Fotos de producto */
+.product-row { align-items: center; }
+.product-thumb { width: 52px; height: 52px; flex: 0 0 52px; border-radius: 10px; object-fit: cover; background: var(--fondo); }
+.product-thumb-admin { order: -1; margin-right: .75rem; }
+.photo-actions { display: inline-flex; gap: .35rem; }
+.admin-product-row { align-items: center; }

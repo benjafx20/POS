@@ -313,7 +313,7 @@ async function updateProduct(request, env, staff, id) {
 
 async function loadProduct(db, id) {
   return db.prepare(
-    "SELECT products.id, products.sku, products.barcode, products.name, products.description, products.category_id, categories.name AS category, products.brand_id, brands.name AS brand, products.supplier_id, suppliers.name AS supplier, products.cost_price_clp, products.price_clp AS sale_price_clp, products.stock AS current_stock, products.minimum_stock, products.active, products.version FROM products LEFT JOIN categories ON categories.id = products.category_id LEFT JOIN brands ON brands.id = products.brand_id LEFT JOIN suppliers ON suppliers.id = products.supplier_id WHERE products.id = ?",
+    "SELECT products.id, products.sku, products.barcode, products.name, products.description, products.category_id, categories.name AS category, products.brand_id, brands.name AS brand, products.supplier_id, suppliers.name AS supplier, products.cost_price_clp, products.price_clp AS sale_price_clp, products.stock AS current_stock, products.minimum_stock, products.active, products.version, products.image_key FROM products LEFT JOIN categories ON categories.id = products.category_id LEFT JOIN brands ON brands.id = products.brand_id LEFT JOIN suppliers ON suppliers.id = products.supplier_id WHERE products.id = ?",
   ).bind(id).first();
 }
 
@@ -333,8 +333,8 @@ async function listProducts(request, env, staff) {
   const categoryFilter = categoryId ? "AND products.category_id = ?" : "";
   if (categoryId) bindings.push(categoryId);
   const fields = admin
-    ? "products.id, products.sku, products.barcode, products.name, products.description, products.category_id, categories.name AS category, products.brand_id, brands.name AS brand, products.supplier_id, suppliers.name AS supplier, products.cost_price_clp, products.price_clp, products.price_clp AS sale_price_clp, products.stock, products.stock AS current_stock, products.minimum_stock, products.active"
-    : "products.id, products.sku, products.barcode, products.name, products.price_clp, products.stock";
+    ? "products.id, products.sku, products.barcode, products.name, products.description, products.category_id, categories.name AS category, products.brand_id, brands.name AS brand, products.supplier_id, suppliers.name AS supplier, products.cost_price_clp, products.price_clp, products.price_clp AS sale_price_clp, products.stock, products.stock AS current_stock, products.minimum_stock, products.active, products.image_key"
+    : "products.id, products.sku, products.barcode, products.name, products.price_clp, products.stock, products.image_key";
   const { results } = await env.DB.prepare(
     `SELECT ${fields} FROM products LEFT JOIN categories ON categories.id = products.category_id LEFT JOIN brands ON brands.id = products.brand_id LEFT JOIN suppliers ON suppliers.id = products.supplier_id WHERE 1 = 1 ${activeFilter} ${queryFilter} ${categoryFilter} ORDER BY products.name COLLATE NOCASE LIMIT 100`,
   ).bind(...bindings).all();

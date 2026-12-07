@@ -19,6 +19,7 @@
         <button class="sidebar-rail-item" type="button" data-app-section="historial" data-nav-group="historial" title="Historial de Ventas" aria-label="Historial de Ventas"><svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 3"/></svg></button>
         <button class="sidebar-rail-item" type="button" id="rail-inventario" data-app-section="productos" data-nav-group="inventario" title="Inventario" aria-label="Inventario"><svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg></button>
         <button class="sidebar-rail-item" type="button" data-app-section="descuentos" data-nav-group="descuentos" title="Precios y Promociones" aria-label="Precios y Promociones" data-admin-only hidden><svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4 12 4.8H4v8l8.6 8.6a2 2 0 0 0 2.8 0l5.2-5.2a2 2 0 0 0 0-2.8z"/><circle cx="7.5" cy="7.5" r="1.3"/></svg></button>
+        <button class="sidebar-rail-item" type="button" data-app-section="clientes" data-nav-group="clientes" title="Clientes" aria-label="Clientes" data-admin-only hidden><svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 00-3-3.9"/><path d="M16 3.1a4 4 0 010 7.8"/></svg></button>
         <button class="sidebar-rail-item" type="button" data-app-section="reportes" data-nav-group="reportes" title="Reportes" aria-label="Reportes" data-admin-only hidden><svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/></svg></button>
         <button class="sidebar-rail-item" type="button" data-app-section="auditoria" data-nav-group="auditoria" title="Auditoría" aria-label="Auditoría" data-admin-only hidden><svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6l8-3z"/><path d="M9 12l2 2 4-4"/></svg></button>
         <span class="sidebar-rail-pie">
@@ -45,6 +46,8 @@
         <button type="button" data-app-section="catalogo" data-admin-only hidden>Catálogo</button>
         <button type="button" data-app-section="inventario" data-admin-only hidden>Cargas de stock</button>
         <button type="button" data-app-section="mermas">Mermas</button>
+        <button type="button" data-app-section="reposicion" data-admin-only hidden>Reposición</button>
+        <button type="button" data-app-section="etiquetas" data-admin-only hidden>Etiquetas de precio</button>
       </div>
       <div class="sidebar-subgrupo" data-nav-group-panel="descuentos" hidden>
         <p class="sidebar-subpanel-titulo">Precios y Promociones</p>
@@ -52,6 +55,10 @@
         <button type="button" data-app-section="promociones">Promociones de Pantalla</button>
         <button type="button" data-app-section="precios">Ajuste de Precios</button>
         <button type="button" data-app-section="precios-tabla">Edición en Tabla</button>
+      </div>
+      <div class="sidebar-subgrupo" data-nav-group-panel="clientes" hidden>
+        <p class="sidebar-subpanel-titulo">Clientes</p>
+        <button type="button" data-app-section="clientes">Clientes y compras</button>
       </div>
       <div class="sidebar-subgrupo" data-nav-group-panel="reportes" hidden>
         <p class="sidebar-subpanel-titulo">Reportes</p>
@@ -140,6 +147,21 @@
                 </div>
               </article>
             </div>
+            <div class="home-charts">
+              <section class="card home-chart">
+                <h2>Ventas de los últimos 7 días</h2>
+                <div id="home-chart-days" class="bar-chart" role="img" aria-label="Ventas por día"></div>
+                <p id="home-chart-days-note" class="muted"></p>
+              </section>
+              <section class="card home-chart">
+                <h2>Más vendidos (7 días)</h2>
+                <ol id="home-top-products" class="rank-list"></ol>
+              </section>
+              <section class="card home-chart">
+                <div class="section-title"><h2>Stock bajo</h2><button class="text-button" type="button" data-app-section="reposicion">Ver reposición</button></div>
+                <ul id="home-low-stock-list" class="low-stock-list"></ul>
+              </section>
+            </div>
             <h2 class="seccion-titulo">Accesos rápidos</h2>
             <div class="accesos">
               <button class="acceso" type="button" data-app-section="caja"><svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 11.4a1 1 0 001 .8h8.9a1 1 0 001-.8L20 7H6"/></svg> Comenzar a vender</button>
@@ -178,6 +200,14 @@
           </div>
           <p class="muted customer-screen-note">La pantalla cliente muestra el carrito y el total en vivo. Se abre en otra ventana, se sincroniza sola y solo muestra información: no permite modificar ni cobrar la venta.</p>
           <p id="display-status" class="status" role="status"></p>
+          <div id="cash-open-banner" class="cash-banner" hidden>
+            <span id="cash-open-text">La caja de hoy todavía no está abierta.</span>
+            <button id="open-cash" class="button button-small" type="button">Abrir caja</button>
+          </div>
+          <div id="held-sales" class="held-sales" hidden>
+            <strong>Ventas en espera</strong>
+            <ul id="held-sales-list" class="held-sales-list"></ul>
+          </div>
           <div class="workspace">
             <section class="card search-panel">
             <h2>Productos</h2>
@@ -199,7 +229,26 @@
             </section>
 
             <section class="card cart-panel">
-            <div class="section-title"><h2>Carrito</h2><button id="clear-cart" class="text-button" type="button">Vaciar</button></div>
+            <div class="section-title"><h2>Carrito</h2>
+              <span class="inline-actions">
+                <button id="hold-sale" class="text-button" type="button" disabled>Poner en espera</button>
+                <button id="clear-cart" class="text-button" type="button">Vaciar</button>
+              </span>
+            </div>
+            <section class="sale-customer">
+              <div id="customer-picker">
+                <label for="customer-query">Cliente (opcional)</label>
+                <div class="inline-form">
+                  <input id="customer-query" type="search" autocomplete="off" placeholder="Nombre, RUT o correo">
+                  <button id="new-customer" class="button button-quiet button-small" type="button">Nuevo</button>
+                </div>
+                <ul id="customer-results" class="customer-results"></ul>
+              </div>
+              <div id="customer-selected" class="customer-selected" hidden>
+                <span><strong id="customer-selected-name"></strong> <small id="customer-selected-rut" class="muted"></small></span>
+                <button id="customer-clear" class="text-button" type="button">Quitar</button>
+              </div>
+            </section>
             <p id="cart-note" class="muted">La cotización no reserva stock. El stock se valida de nuevo al cobrar.</p>
             <label id="ticket-edit-confirmation" class="checkbox-label" hidden>
               <input id="ticket-edit-confirmed" type="checkbox">
@@ -519,6 +568,60 @@
             <p id="price-table-status" class="status" role="status"></p>
           </section>
 
+          <section id="app-panel-reposicion" class="card admin-section restock-panel" data-app-panel="reposicion" hidden>
+            <div class="page-heading">
+              <div><p class="eyebrow">Inventario</p><h1>Sugerencia de reposición</h1></div>
+              <div class="inline-actions">
+                <button id="restock-refresh" class="button button-quiet" type="button">Actualizar</button>
+                <button id="restock-export" class="button button-secondary" type="button">Exportar Excel</button>
+              </div>
+            </div>
+            <p class="muted">Productos activos con stock igual o bajo el mínimo, agrupados por proveedor. «Pedir» sugiere llegar al doble del mínimo, o a lo vendido en los últimos días si fue más.</p>
+            <label class="restock-days">Ventas a considerar
+              <select id="restock-days"><option value="7">7 días</option><option value="30" selected>30 días</option><option value="90">90 días</option></select>
+            </label>
+            <div id="restock-content"></div>
+            <p id="restock-status" class="status" role="status"></p>
+          </section>
+
+          <section id="app-panel-etiquetas" class="card admin-section labels-panel" data-app-panel="etiquetas" hidden>
+            <div class="page-heading">
+              <div><p class="eyebrow">Inventario</p><h1>Etiquetas de precio</h1></div>
+              <button id="labels-print" class="button" type="button" disabled>Imprimir etiquetas</button>
+            </div>
+            <p class="muted">Busca productos, elige cuántas etiquetas de cada uno y pulsa «Imprimir». Cada etiqueta lleva nombre, precio y código de barras (Code 128) que el lector de la caja puede escanear.</p>
+            <div class="form-grid">
+              <label>Buscar producto<input id="labels-query" type="search" autocomplete="off" placeholder="Nombre, SKU o código"></label>
+              <label>Tamaño
+                <select id="labels-size"><option value="normal">Normal (3 por fila)</option><option value="small">Pequeña (4 por fila)</option></select>
+              </label>
+            </div>
+            <ul id="labels-results" class="product-results labels-results"></ul>
+            <h3>Etiquetas a imprimir</h3>
+            <div class="report-table-scroll"><table class="report-table">
+              <thead><tr><th>Producto</th><th>Código</th><th class="numeric">Precio</th><th class="numeric">Copias</th><th></th></tr></thead>
+              <tbody id="labels-queue"></tbody>
+            </table></div>
+            <p id="labels-status" class="status" role="status"></p>
+          </section>
+
+          <section id="app-panel-clientes" class="card admin-section customers-panel" data-app-panel="clientes" hidden>
+            <div class="page-heading">
+              <div><p class="eyebrow">Clientes</p><h1>Clientes y compras</h1></div>
+              <button id="customers-new" class="button" type="button">Nuevo cliente</button>
+            </div>
+            <div class="form-grid">
+              <label>Buscar<input id="customers-query" type="search" autocomplete="off" placeholder="Nombre, RUT, razón social o correo"></label>
+              <label class="checkbox-label"><input id="customers-inactive" type="checkbox"> Mostrar desactivados</label>
+            </div>
+            <div class="report-table-scroll"><table class="report-table">
+              <thead><tr><th>Cliente</th><th>RUT</th><th>Contacto</th><th class="numeric">Compras</th><th class="numeric">Total</th><th>Última compra</th><th></th></tr></thead>
+              <tbody id="customers-rows"></tbody>
+            </table></div>
+            <div id="customer-detail" class="customer-detail" hidden></div>
+            <p id="customers-status" class="status" role="status"></p>
+          </section>
+
           <section id="app-panel-personal" class="card admin-section staff-admin" data-app-panel="personal" hidden>
             <h1>Personal</h1>
             <h3>Personal y contraseñas</h3>
@@ -612,6 +715,7 @@
             <section class="report-close" data-report-panel="cierre" hidden>
               <form id="cash-close-form" class="inline-form">
                 <label>Día a cerrar<input id="cash-close-day" type="date" required></label>
+                <label>Efectivo contado en caja (opcional)<input id="cash-close-counted" type="number" min="0" step="1" inputmode="numeric" placeholder="Ej.: 152000"></label>
                 <button class="button" type="submit">Registrar cierre</button>
               </form>
               <p id="cash-close-status" class="status" role="status"></p>
@@ -661,6 +765,59 @@
       <dialog id="receipt-dialog" class="receipt-dialog">
         <div class="section-title"><h2>Comprobante</h2><div><button id="print-receipt" class="button button-quiet" type="button">Imprimir boleta</button> <button id="close-receipt" class="text-button" type="button">Cerrar</button></div></div>
         <div id="receipt-content"></div>
+      </dialog>
+      <dialog id="cash-open-dialog" class="receipt-dialog">
+        <form id="cash-open-form">
+          <div class="section-title"><h2>Abrir caja</h2><button id="close-cash-open" class="text-button" type="button">Cerrar</button></div>
+          <p>Cuenta el dinero con que parte la caja hoy (sencillo para dar vuelto). Al cierre, el POS compara el efectivo esperado con el contado.</p>
+          <label>Fondo inicial (CLP)<input id="cash-open-amount" type="number" min="0" step="1" inputmode="numeric" required></label>
+          <label>Nota (opcional)<input id="cash-open-note" maxlength="250" placeholder="Ej.: 10 monedas de $500 y billetes de $1.000"></label>
+          <button class="button" type="submit">Registrar apertura</button>
+          <p id="cash-open-status" class="status" role="alert"></p>
+        </form>
+      </dialog>
+      <dialog id="customer-dialog" class="receipt-dialog">
+        <form id="customer-form">
+          <div class="section-title"><h2 id="customer-dialog-title">Nuevo cliente</h2><button id="close-customer" class="text-button" type="button">Cerrar</button></div>
+          <input id="customer-id" type="hidden">
+          <div class="form-grid">
+            <label>Nombre o colegio<input id="customer-name" required maxlength="200"></label>
+            <label>RUT (opcional) <span id="customer-rut-state" class="rut-state" aria-live="polite"></span><input id="customer-rut" maxlength="14" placeholder="12.345.678-5"></label>
+            <label>Correo<input id="customer-email" type="email" maxlength="200"></label>
+            <label>Teléfono<input id="customer-phone" maxlength="40"></label>
+            <label>Razón social (para factura)<input id="customer-business" maxlength="200"></label>
+            <label>Giro (para factura)<input id="customer-activity" maxlength="150"></label>
+            <label class="full-width">Dirección (para factura)<input id="customer-address" maxlength="250"></label>
+            <label class="full-width">Notas<textarea id="customer-notes" maxlength="1000" rows="2"></textarea></label>
+            <label id="customer-active-label" class="checkbox-label" hidden><input id="customer-active" type="checkbox" checked> Activo</label>
+          </div>
+          <button class="button" type="submit">Guardar cliente</button>
+          <p id="customer-status" class="status" role="alert"></p>
+        </form>
+      </dialog>
+      <dialog id="return-dialog" class="receipt-dialog">
+        <form id="return-form">
+          <div class="section-title"><h2 id="return-title">Devolver productos</h2><button id="close-return" class="text-button" type="button">Cerrar</button></div>
+          <p class="muted">Elige cuántas unidades devuelve el cliente. Vuelven al stock y se registra el reembolso. La venta original no se borra.</p>
+          <div class="report-table-scroll"><table class="report-table">
+            <thead><tr><th>Producto</th><th class="numeric">Vendidas</th><th class="numeric">Ya devueltas</th><th class="numeric">Devolver</th><th class="numeric">Monto</th></tr></thead>
+            <tbody id="return-items"></tbody>
+          </table></div>
+          <p class="total-row"><span>Total a reembolsar</span><strong id="return-total">$0</strong></p>
+          <div class="form-grid">
+            <label>Reembolsar en
+              <select id="return-medium"><option value="efectivo">Efectivo</option><option value="tarjeta">Tarjeta (reversa)</option><option value="transferencia">Transferencia</option></select>
+            </label>
+            <label>Motivo<input id="return-reason" required maxlength="500" placeholder="Ej.: cuaderno equivocado, se cambia por otro"></label>
+          </div>
+          <div id="return-authorization">
+            <label>Usuario administrador activo<input id="return-admin-username" autocomplete="username"></label>
+            <label>Contraseña del administrador<input id="return-admin-password" type="password" autocomplete="current-password"></label>
+          </div>
+          <div id="return-previous"></div>
+          <button id="return-submit" class="button" type="submit" disabled>Registrar devolución</button>
+          <p id="return-status" class="status" role="alert"></p>
+        </form>
       </dialog>
       <dialog id="void-dialog" class="receipt-dialog">
         <form id="void-form">

@@ -68,13 +68,26 @@ function cell(className, text) {
 
 /**
  * La pantalla del cliente no se maneja a mano: nunca debe necesitar scroll.
- * 1) Si los productos no caben, se achica la letra en dos pasos (compacta y densa).
- * 2) Si aun así no caben, se muestran los últimos productos y arriba un aviso «+N productos más».
+ * Se prueba de menos a más apretado hasta que todo cabe:
+ *   1 columna (letra normal → compacta) → 2 columnas lado a lado → 3 columnas (letra más chica, nombre en 1 línea al final).
+ * Solo si ni con 3 columnas caben, se ocultan los más antiguos y arriba se avisa «+N productos más».
  * El total y el desglose están en su propio panel y siempre quedan a la vista.
  */
-const DENSITIES = ["", "compact", "dense"];
+const LAYOUTS = [
+  { cols: 1, density: "" },
+  { cols: 1, density: "compact" },
+  { cols: 2, density: "compact" },
+  { cols: 2, density: "dense" },
+  { cols: 3, density: "dense" },
+  { cols: 3, density: "tiny" },
+];
 function cartOverflows(list) {
-  return list.scrollHeight > list.clientHeight + 1;
+  return list.scrollHeight > list.clientHeight + 1 || list.scrollWidth > list.clientWidth + 1;
+}
+function applyLayout(list, layout) {
+  list.dataset.density = layout.density;
+  list.dataset.cols = String(layout.cols);
+  $("#screen-cart").dataset.cols = String(layout.cols);
 }
 function fitCartItems() {
   const list = $("#screen-items");
@@ -82,12 +95,11 @@ function fitCartItems() {
   list.querySelector(".cart-more")?.remove();
   const rows = [...list.querySelectorAll(".cart-item")];
   for (const row of rows) row.hidden = false;
-  let density = "";
-  for (density of DENSITIES) {
-    list.dataset.density = density;
+  for (const layout of LAYOUTS) {
+    applyLayout(list, layout);
     if (!cartOverflows(list)) return;
   }
-  // Ni con la letra más chica caben: se ocultan los más antiguos y se avisa cuántos hay arriba.
+  // Ni con 3 columnas caben: se ocultan los más antiguos y se avisa cuántos hay.
   const more = document.createElement("li");
   more.className = "cart-more";
   list.prepend(more);

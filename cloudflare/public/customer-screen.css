@@ -154,3 +154,31 @@ h1 { margin: 0; }
 
 /* Sin zoom por doble toque ni pellizco (ver no-zoom.js). */
 html { touch-action: manipulation; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+
+/* ---------- Productos en varias columnas cuando no caben en una ----------
+   customer-screen.js pone data-cols="2" o "3": los productos siguen en otra columna al lado, sin scroll. */
+.screen-cart[data-cols="2"], .screen-cart[data-cols="3"] { grid-template-columns: minmax(0, 68fr) minmax(0, 32fr); }
+.cart-items[data-cols="2"], .cart-items[data-cols="3"] { column-fill: auto; column-gap: 1.25rem; column-rule: 1px solid var(--borde); }
+.cart-items[data-cols="2"] { columns: 2; }
+.cart-items[data-cols="3"] { columns: 3; }
+.cart-items[data-cols="2"] .cart-item, .cart-items[data-cols="3"] .cart-item,
+.cart-items[data-cols="2"] .cart-more, .cart-items[data-cols="3"] .cart-more { break-inside: avoid; }
+/* En columnas angostas se deja lo esencial: producto, cantidad, descuento y subtotal (el precio ya va en el subtotal). */
+.cart-items[data-cols="2"] .cart-item { grid-template-columns: minmax(0, 1fr) 2.6rem 4.6rem 5.8rem; gap: .45rem; }
+.cart-items[data-cols="3"] .cart-item { grid-template-columns: minmax(0, 1fr) 2.4rem 5.4rem; gap: .4rem; }
+.cart-items[data-cols="2"] .item-price, .cart-items[data-cols="3"] .item-price,
+.cart-items[data-cols="3"] .item-discount { display: none; }
+.cart-items[data-cols="2"] .item-discount { white-space: nowrap; font-size: .8em; }
+.screen-cart[data-cols="2"] .cart-columns, .screen-cart[data-cols="3"] .cart-columns { display: none; }
+.screen-cart[data-cols="2"] .totals-amount, .screen-cart[data-cols="3"] .totals-amount { font-size: clamp(2.6rem, 4.6vw, 4.6rem); }
+@media (max-width: 900px) {
+  .screen-cart[data-cols="2"], .screen-cart[data-cols="3"] { grid-template-columns: 1fr; }
+}
+/* Con 3 columnas el panel del total se angosta un poco y el nombre puede ocupar 2 líneas, para que se lea. */
+.screen-cart[data-cols="3"] { grid-template-columns: minmax(0, 74fr) minmax(0, 26fr); gap: 1rem; }
+.screen-cart[data-cols="3"] .cart-main { padding: 1rem 1.1rem; }
+.cart-items[data-cols="3"] .cart-item { grid-template-columns: minmax(0, 1fr) 2.1rem 4.9rem; gap: .3rem; padding: .2rem .3rem; }
+.cart-items[data-cols="3"][data-density="dense"] .item-name { -webkit-line-clamp: 2; line-height: 1.15; }
+.screen-cart[data-cols="3"] .totals-amount { font-size: clamp(2.2rem, 3.8vw, 4rem); }
+.cart-items[data-density="tiny"] .cart-item { padding: .15rem .3rem; font-size: clamp(.75rem, .9vw, .9rem); }
+.cart-items[data-density="tiny"] .item-name { -webkit-line-clamp: 1; }

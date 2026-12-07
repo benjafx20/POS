@@ -236,7 +236,11 @@ async function cleanupOrphans(request, env, staff) {
   if (!env.MEDIA?.list) return fail(503, "El almacenamiento R2 no está configurado.");
   let dryRun = true;
   try { dryRun = (await request.json())?.dry_run !== false; } catch { /* sin cuerpo: se asume simulacro */ }
-  const referenced = new Set(((await env.DB.prepare("SELECT object_key FROM promotions").all()).results ?? []).map((row) => row.object_key));
+  // Las fotos de productos también viven en R2: no son huérfanas.
+  const referenced = new Set([
+    ...((await env.DB.prepare("SELECT object_key FROM promotions").all()).results ?? []).map((row) => row.object_key),
+    ...((await env.DB.prepare("SELECT image_key FROM products WHERE image_key IS NOT NULL").all()).results ?? []).map((row) => row.image_key),
+  ]);
   const orphans = [];
   let cursor;
   let scanned = 0;

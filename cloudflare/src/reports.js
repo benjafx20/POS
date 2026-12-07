@@ -1,3 +1,4 @@
+import { cashSummary, recordCashCount } from "./extras.js";
 import { buildPdf, buildXlsx } from "./export-formats.js";
 import { recordAudit } from "./audit.js";
 import {
@@ -244,6 +245,15 @@ async function buildSalesReport(db, url, { fullSales = false } = {}) {
 
   const completedCount = Number(aggregate?.completed_count ?? 0);
   const completedTotal = Number(aggregate?.completed_total ?? 0);
+  // Devoluciones parciales del período (mejora 5). Se informan aparte: el total vendido no se modifica.
+  let returnsRow = null;
+  try {
+    returnsRow = await db.prepare(
+      `SELECT COUNT(r.id) AS count, COALESCE(SUM(r.total_clp), 0) AS total
+       FROM sale_returns r JOIN sales s ON s.id = r.sale_id
+       WHERE r.created_at >= ? AND r.created_at < ?${selected.id ? " AND s.cashier_id = ?" : ""}`,
+    ).bind(santiagoMidnightUtc(range.from), santiagoMidnightUtc(nextLocalDate(range.to)), ...(selected.id ? [selected.id] : [])).first();
+  } catch { /* base sin la migración 0012 todavía */ }
   return {
     desde: range.from,
     hasta: range.to,
@@ -266,6 +276,9 @@ async function buildSalesReport(db, url, { fullSales = false } = {}) {
       units_sold: Number(unitRow?.units ?? 0),
       voided_count: Number(aggregate?.voided_count ?? 0),
       voided_total: Number(aggregate?.voided_total ?? 0),
+      returns_count: Number(returnsRow?.count ?? 0),
+      returns_total: Number(returnsRow?.total ?? 0),
+      net_after_returns: completedTotal - Number(returnsRow?.total ?? 0),
     },
     per_day: daySeries,
     per_cashier: (sellerRows.results ?? []).map((row) => ({
@@ -644,6 +657,16 @@ async function closeCash(request, env, actor) {
       total: Number(row.total),
     })),
   };
+  // Apertura, devoluciones y arqueo (mejora 3): el cierre muestra el efectivo esperado y, si se ingresó, el contado.
+  let cash;
+  try {
+    cash = body?.efectivo_contado != null && body.efectivo_contado !== ""
+      ? await recordCashCount(env.DB, request, actor, day, body.efectivo_contado)
+      : await cashSummary(env.DB, day);
+  } catch (error) {
+    return fail(error.status || 400, error.message);
+  }
+  closure.caja = cash;
   const auditRecorded = await recordAudit(env.DB, request, actor, "cierre_caja", day, {
     dia: day,
     cantidad_ventas: closure.cantidad_ventas,
@@ -656,6 +679,11 @@ async function closeCash(request, env, actor) {
     por_vendedor: closure.por_vendedor.map((row) => ({
       vendedor: row.nombre, cantidad: row.cantidad, total: row.total,
     })),
+    fondo_inicial: cash.fondo_inicial,
+    devoluciones: cash.total_devoluciones,
+    efectivo_esperado: cash.efectivo_esperado,
+    efectivo_contado: cash.efectivo_contado ?? null,
+    diferencia: cash.diferencia ?? null,
   });
   return json({ ...closure, auditoria_registrada: auditRecorded });
 }

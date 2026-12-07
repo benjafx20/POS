@@ -10,6 +10,7 @@ import { handleReportsRoute } from "./reports.js";
 import { handlePriceAdjustmentRoute } from "./price-adjustments.js";
 import { handleDisplayRoute, DisplayRoom, displayTokenFromProtocols } from "./display.js";
 import { handlePromotionRoute, mediaRoute } from "./promotions.js";
+import { handleExtrasRoute, resolveSaleCustomer } from "./extras.js";
 
 const SESSION_TTL_SECONDS = 8 * 60 * 60;
 const MAX_TICKET_LINES = 100;
@@ -301,7 +302,7 @@ async function notifyAnalyzer(sale, env) {
 
 async function loadSale(db, id) {
   const sale = await db.prepare(
-    "SELECT sales.id, sales.cashier_id, sales.ticket_code, sales.subtotal_clp, sales.discount_clp, sales.iva_clp, sales.total_clp, sales.discount_general_rule_id, sales.discount_general_name, sales.change_clp, sales.notification_state, sales.status, sales.void_reason, sales.voided_at, sales.voided_by, sales.void_authorized_by, sales.created_at, sales.document_type, sales.receiver_rut, sales.receiver_business_name, sales.receiver_activity, sales.receiver_address, staff.display_name AS cashier, void_actor.display_name AS voided_by_name, void_authorizer.display_name AS void_authorized_by_name FROM sales JOIN staff ON staff.id = sales.cashier_id LEFT JOIN staff AS void_actor ON void_actor.id = sales.voided_by LEFT JOIN staff AS void_authorizer ON void_authorizer.id = sales.void_authorized_by WHERE sales.id = ?",
+    "SELECT sales.id, sales.cashier_id, sales.ticket_code, sales.subtotal_clp, sales.discount_clp, sales.iva_clp, sales.total_clp, sales.discount_general_rule_id, sales.discount_general_name, sales.change_clp, sales.notification_state, sales.status, sales.void_reason, sales.voided_at, sales.voided_by, sales.void_authorized_by, sales.created_at, sales.document_type, sales.receiver_rut, sales.receiver_business_name, sales.receiver_activity, sales.receiver_address, sales.customer_id, customers.name AS customer_name, customers.rut AS customer_rut, staff.display_name AS cashier, void_actor.display_name AS voided_by_name, void_authorizer.display_name AS void_authorized_by_name, (SELECT COALESCE(SUM(total_clp), 0) FROM sale_returns WHERE sale_id = sales.id) AS returned_clp FROM sales JOIN staff ON staff.id = sales.cashier_id LEFT JOIN customers ON customers.id = sales.customer_id LEFT JOIN staff AS void_actor ON void_actor.id = sales.voided_by LEFT JOIN staff AS void_authorizer ON void_authorizer.id = sales.void_authorized_by WHERE sales.id = ?",
   ).bind(id).first();
   if (!sale) return null;
   const { results: items } = await db.prepare(
@@ -447,6 +448,13 @@ async function checkout(request, env, staff) {
     return fail(400, error.message);
   }
 
+  let customerId;
+  try {
+    customerId = await resolveSaleCustomer(env.DB, body.cliente_id);
+  } catch (error) {
+    return fail(error.status || 400, error.message);
+  }
+
   let saleQuote;
   let resolvedPayments;
   try {
@@ -459,13 +467,13 @@ async function checkout(request, env, staff) {
   const creationToken = crypto.randomUUID();
   const statements = [
     env.DB.prepare(
-      "INSERT OR IGNORE INTO sales (cashier_id, request_key, creation_token, ticket_code, expected_lines, notification_state, subtotal_clp, discount_clp, iva_clp, discount_general_rule_id, discount_general_name, change_clp, document_type, receiver_rut, receiver_business_name, receiver_activity, receiver_address) SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE (SELECT revision FROM discount_rule_state WHERE id = 1) = ?",
+      "INSERT OR IGNORE INTO sales (cashier_id, request_key, creation_token, ticket_code, expected_lines, notification_state, subtotal_clp, discount_clp, iva_clp, discount_general_rule_id, discount_general_name, change_clp, document_type, receiver_rut, receiver_business_name, receiver_activity, receiver_address, customer_id) SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE (SELECT revision FROM discount_rule_state WHERE id = 1) = ?",
     ).bind(
       staff.id, requestKey, creationToken, ticketCode, cart.length, ticketCode ? "pending" : "not_applicable",
       saleQuote.subtotal_clp, saleQuote.discount_clp, saleQuote.iva_clp,
       saleQuote.general_discount_rule_id, saleQuote.general_discount_name, resolvedPayments.change_clp,
       saleDocument.document_type, saleDocument.receiver_rut, saleDocument.receiver_business_name,
-      saleDocument.receiver_activity, saleDocument.receiver_address,
+      saleDocument.receiver_activity, saleDocument.receiver_address, customerId,
       saleQuote.discount_rule_revision,
     ),
     ...saleQuote.items.map((line, index) => {
@@ -552,6 +560,7 @@ async function voidSale(request, env, actor, saleId) {
   const sale = await loadSale(env.DB, saleId);
   if (!sale) return fail(404, "Venta no encontrada.");
   if (sale.status === "voided") return fail(409, "La venta ya está anulada.");
+  if (Number(sale.returned_clp) > 0) return fail(409, "Esta venta tiene devoluciones registradas: no se puede anular completa. Usa «Devolver productos» para el resto.");
   let body;
   try { body = await parseJson(request); } catch (error) { return fail(400, error.message); }
   let authorizedBy = null;
@@ -589,6 +598,7 @@ async function voidSale(request, env, actor, saleId) {
       return fail(409, "La venta ya está anulada.");
     }
     const message = String(error?.message ?? "");
+    if (message.includes("sale_has_returns")) return fail(409, "Esta venta tiene devoluciones registradas: no se puede anular completa.");
     if (message.includes("sale_void") || message.includes("stale_stock_count") || message.includes("invalid_sale_void")) {
       return fail(409, "No se pudo anular la venta; el estado o el stock cambió. Actualiza el comprobante e inténtalo nuevamente.");
     }
@@ -629,6 +639,8 @@ async function handleApi(request, env) {
     await recordAudit(env.DB, request, staff, "logout", staff.id, {});
     return json({ ok: true });
   }
+  const extrasResponse = await handleExtrasRoute(request, env, staff);
+  if (extrasResponse) return extrasResponse;
   const staffResponse = await handleStaffRoute(request, env, staff);
   if (staffResponse) return staffResponse;
   const displayResponse = await handleDisplayRoute(request, env, staff);
