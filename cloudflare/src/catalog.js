@@ -183,7 +183,7 @@ function validateProductBody(body, existing = null) {
   const minimumStock = integer(get("minimum_stock"), "El stock mínimo", { maximum: MAX_STOCK });
   const currentStock = owns(body, "current_stock")
     ? integer(body.current_stock, "El stock actual", { maximum: MAX_STOCK })
-    : existing?.stock;
+    : existing?.current_stock;
   if (currentStock === undefined) throw httpError(400, "El stock actual es obligatorio al crear un producto.");
   const activeValue = get("active");
   if (typeof activeValue !== "boolean" && activeValue !== 0 && activeValue !== 1) {
@@ -328,11 +328,15 @@ async function listProducts(request, env, staff) {
     ? "AND (products.name LIKE ? ESCAPE '\\' COLLATE NOCASE OR products.description LIKE ? ESCAPE '\\' COLLATE NOCASE OR products.sku LIKE ? ESCAPE '\\' COLLATE NOCASE OR products.barcode LIKE ? ESCAPE '\\' COLLATE NOCASE OR categories.name LIKE ? ESCAPE '\\' COLLATE NOCASE OR brands.name LIKE ? ESCAPE '\\' COLLATE NOCASE OR suppliers.name LIKE ? ESCAPE '\\' COLLATE NOCASE)"
     : "";
   const bindings = query.length >= 2 ? Array(7).fill(pattern) : [];
+  // Filtro por categoría (solo administración): lo usa la edición de precios en tabla.
+  const categoryId = admin ? (url.searchParams.get("category_id") ?? "").trim().slice(0, 100) : "";
+  const categoryFilter = categoryId ? "AND products.category_id = ?" : "";
+  if (categoryId) bindings.push(categoryId);
   const fields = admin
     ? "products.id, products.sku, products.barcode, products.name, products.description, products.category_id, categories.name AS category, products.brand_id, brands.name AS brand, products.supplier_id, suppliers.name AS supplier, products.cost_price_clp, products.price_clp, products.price_clp AS sale_price_clp, products.stock, products.stock AS current_stock, products.minimum_stock, products.active"
     : "products.id, products.sku, products.barcode, products.name, products.price_clp, products.stock";
   const { results } = await env.DB.prepare(
-    `SELECT ${fields} FROM products LEFT JOIN categories ON categories.id = products.category_id LEFT JOIN brands ON brands.id = products.brand_id LEFT JOIN suppliers ON suppliers.id = products.supplier_id WHERE 1 = 1 ${activeFilter} ${queryFilter} ORDER BY products.name COLLATE NOCASE LIMIT 100`,
+    `SELECT ${fields} FROM products LEFT JOIN categories ON categories.id = products.category_id LEFT JOIN brands ON brands.id = products.brand_id LEFT JOIN suppliers ON suppliers.id = products.supplier_id WHERE 1 = 1 ${activeFilter} ${queryFilter} ${categoryFilter} ORDER BY products.name COLLATE NOCASE LIMIT 100`,
   ).bind(...bindings).all();
   return json({ results: results ?? [] });
 }

@@ -15,7 +15,8 @@
         <span class="sidebar-logo"><img src="/logo.svg" alt="Librería Punto Aparte"></span>
         <button class="sidebar-rail-item" type="button" data-app-section="inicio" data-nav-group="inicio" title="Inicio" aria-label="Inicio"><svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg></button>
         <button class="sidebar-rail-item" type="button" data-app-section="caja" data-nav-group="caja" title="Punto de Venta" aria-label="Punto de Venta"><svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 11.4a1 1 0 001 .8h8.9a1 1 0 001-.8L20 7H6"/></svg></button>
-        <button class="sidebar-rail-item" type="button" data-app-section="productos" data-nav-group="inventario" title="Inventario" aria-label="Inventario" data-admin-only hidden><svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg></button>
+        <button class="sidebar-rail-item" type="button" data-app-section="historial" data-nav-group="historial" title="Historial de Ventas" aria-label="Historial de Ventas"><svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 3"/></svg></button>
+        <button class="sidebar-rail-item" type="button" id="rail-inventario" data-app-section="productos" data-nav-group="inventario" title="Inventario" aria-label="Inventario"><svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg></button>
         <button class="sidebar-rail-item" type="button" data-app-section="descuentos" data-nav-group="descuentos" title="Precios y Promociones" aria-label="Precios y Promociones" data-admin-only hidden><svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4 12 4.8H4v8l8.6 8.6a2 2 0 0 0 2.8 0l5.2-5.2a2 2 0 0 0 0-2.8z"/><circle cx="7.5" cy="7.5" r="1.3"/></svg></button>
         <button class="sidebar-rail-item" type="button" data-app-section="reportes" data-nav-group="reportes" title="Reportes" aria-label="Reportes" data-admin-only hidden><svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/></svg></button>
         <button class="sidebar-rail-item" type="button" data-app-section="auditoria" data-nav-group="auditoria" title="Auditoría" aria-label="Auditoría" data-admin-only hidden><svg class="icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6l8-3z"/><path d="M9 12l2 2 4-4"/></svg></button>
@@ -33,17 +34,23 @@
         <p class="sidebar-subpanel-titulo">Punto de Venta</p>
         <button type="button" data-app-section="caja">Terminal POS</button>
       </div>
+      <div class="sidebar-subgrupo" data-nav-group-panel="historial" hidden>
+        <p class="sidebar-subpanel-titulo">Ventas</p>
+        <button type="button" data-app-section="historial">Historial de Ventas</button>
+      </div>
       <div class="sidebar-subgrupo" data-nav-group-panel="inventario" hidden>
         <p class="sidebar-subpanel-titulo">Inventario</p>
-        <button type="button" data-app-section="productos">Productos</button>
-        <button type="button" data-app-section="catalogo">Catálogo</button>
-        <button type="button" data-app-section="inventario">Cargas de stock</button>
+        <button type="button" data-app-section="productos" data-admin-only hidden>Productos</button>
+        <button type="button" data-app-section="catalogo" data-admin-only hidden>Catálogo</button>
+        <button type="button" data-app-section="inventario" data-admin-only hidden>Cargas de stock</button>
+        <button type="button" data-app-section="mermas">Mermas</button>
       </div>
       <div class="sidebar-subgrupo" data-nav-group-panel="descuentos" hidden>
         <p class="sidebar-subpanel-titulo">Precios y Promociones</p>
         <button type="button" data-app-section="descuentos">Descuentos</button>
         <button type="button" data-app-section="promociones">Promociones de Pantalla</button>
         <button type="button" data-app-section="precios">Ajuste de Precios</button>
+        <button type="button" data-app-section="precios-tabla">Edición en Tabla</button>
       </div>
       <div class="sidebar-subgrupo" data-nav-group-panel="reportes" hidden>
         <p class="sidebar-subpanel-titulo">Reportes</p>
@@ -165,7 +172,7 @@
             <div><p class="eyebrow">Caja</p><h1>Nueva venta</h1></div>
             <div class="inline-actions">
               <a id="open-customer-screen" class="button button-quiet" href="/customer-screen.html">Abrir pantalla cliente</a>
-              <button id="refresh-history" class="button button-quiet" type="button">Actualizar ventas</button>
+              <button class="button button-quiet" type="button" data-app-section="historial">Historial de ventas</button>
             </div>
           </div>
           <p class="muted customer-screen-note">La pantalla cliente muestra el carrito y el total en vivo. Se abre en otra ventana, se sincroniza sola y solo muestra información: no permite modificar ni cobrar la venta.</p>
@@ -237,9 +244,12 @@
             </section>
           </div>
 
-          <details class="card inventory-writeoff workflow-disclosure">
-          <summary>Registrar merma o stock dañado</summary>
-          <div class="disclosure-content">
+        </section>
+
+        <section id="app-panel-mermas" class="card admin-section inventory-writeoff" data-app-panel="mermas" hidden>
+          <div class="page-heading">
+            <div><p class="eyebrow">Inventario</p><h1>Mermas</h1></div>
+          </div>
           <p>Registra productos dañados, extraviados o destinados a uso interno. La cantidad se descuenta del stock y queda en el historial y la auditoría.</p>
           <form id="writeoff-form" class="form-grid">
             <label class="full-width">Buscar producto
@@ -268,12 +278,17 @@
               <p id="writeoff-status" class="status" role="status"></p>
             </div>
           </form>
-          </div>
-          </details>
+        </section>
 
-          <details class="card history-panel workflow-disclosure">
-            <summary>Historial de ventas recientes</summary>
-            <div class="disclosure-content">
+        <section id="app-panel-historial" class="card admin-section history-panel" data-app-panel="historial" hidden>
+          <div class="page-heading">
+            <div><p class="eyebrow">Ventas</p><h1>Historial de ventas</h1></div>
+            <div class="inline-actions">
+              <button id="refresh-history" class="button button-quiet" type="button">Actualizar ventas</button>
+              <button class="button button-secondary" type="button" data-app-section="caja">Volver a la caja</button>
+            </div>
+          </div>
+          <p id="sales-history-scope" class="muted">Ventas recientes. Desde aquí puedes reimprimir o anular según tus permisos.</p>
             <label class="history-sort" for="sales-history-sort">Ordenar ventas
               <select id="sales-history-sort">
                 <option value="newest">Más recientes</option>
@@ -284,8 +299,6 @@
               </select>
             </label>
             <ul id="sales-history" class="history-list"></ul>
-            </div>
-          </details>
         </section>
 
         <section id="inventory-admin" class="admin-panels" hidden>
@@ -478,6 +491,31 @@
               <thead><tr><th>Fecha / hora</th><th>Usuario</th><th>Regla</th><th>Alcance</th><th class="numeric">Productos</th><th class="numeric">Omitidos</th><th>Muestra</th></tr></thead>
               <tbody id="price-adjustment-history"></tbody>
             </table></div>
+          </section>
+
+          <section id="app-panel-precios-tabla" class="card admin-section price-table" data-app-panel="precios-tabla" hidden>
+            <div class="page-heading">
+              <div><p class="eyebrow">Precios y Promociones</p><h1>Edición de precios en tabla</h1></div>
+              <button id="price-table-refresh" class="button button-quiet" type="button">Recargar</button>
+            </div>
+            <p class="muted">Cambia el costo o el precio de venta de varios productos y guárdalos juntos. Cada cambio queda en el historial de precios del producto y en Auditoría, igual que la edición individual.</p>
+            <form id="price-table-filter" class="form-grid">
+              <label>Buscar<input id="price-table-query" type="search" autocomplete="off" placeholder="Nombre, SKU o código (mín. 2 letras)"></label>
+              <label>Categoría<select id="price-table-category"><option value="">Todas</option></select></label>
+            </form>
+            <div class="report-table-scroll"><table class="report-table price-table-grid">
+              <thead><tr><th>SKU</th><th>Producto</th><th>Categoría</th><th class="numeric">Stock</th><th class="numeric">Costo (CLP)</th><th class="numeric">Venta (CLP)</th><th class="numeric">Margen</th></tr></thead>
+              <tbody id="price-table-rows"></tbody>
+            </table></div>
+            <p id="price-table-count" class="muted"></p>
+            <div class="form-grid">
+              <label class="full-width">Motivo del cambio (obligatorio)<input id="price-table-reason" maxlength="250" placeholder="Ej.: nueva lista de precios del proveedor"></label>
+            </div>
+            <div class="inline-actions">
+              <button id="price-table-save" class="button" type="button" disabled>Guardar cambios</button>
+              <button id="price-table-discard" class="button button-quiet" type="button" disabled>Descartar cambios</button>
+            </div>
+            <p id="price-table-status" class="status" role="status"></p>
           </section>
 
           <section id="app-panel-personal" class="card admin-section staff-admin" data-app-panel="personal" hidden>

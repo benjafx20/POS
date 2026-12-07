@@ -664,3 +664,11 @@ body[data-print-receipt] .total-row strong { color: #000; font-size: 11pt; }
   body[data-print-report="inventory"] .report-table tr { break-inside: avoid; }
 }
 .price-adjustments h3 { margin-top: 1.5rem; }
+
+/* ---------- Edición de precios en tabla ---------- */
+.price-table-grid input { width: 7.5rem; padding: .35rem .5rem; text-align: right; font-variant-numeric: tabular-nums; }
+.price-table-grid tr.changed td { background: var(--aviso-suave); }
+.price-table-grid tr.saved td { background: rgba(22, 163, 74, .08); }
+.price-table-grid tr.failed td { background: rgba(220, 38, 38, .08); }
+.price-table-grid .row-error { display: block; margin-top: .25rem; color: var(--rojo); font-size: .75rem; }
+.price-table-grid .margin-low { color: var(--rojo); font-weight: 600; }

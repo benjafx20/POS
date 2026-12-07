@@ -24,8 +24,10 @@ const completedTutorials = new Set();
 
 function selectAppSection(section) {
   const isAdmin = currentUser?.role === "admin";
-  const adminSections = new Set(["catalogo", "productos", "inventario", "descuentos", "personal", "reportes", "auditoria", "promociones", "precios"]);
-  const activeSection = section === "caja" || section === "inicio" || (isAdmin && adminSections.has(section)) ? section : "caja";
+  const adminSections = new Set(["catalogo", "productos", "inventario", "descuentos", "personal", "reportes", "auditoria", "promociones", "precios", "precios-tabla"]);
+  // Secciones para todo el personal: la merma (en Inventario, como la referencia) y el historial de ventas tienen página propia.
+  const staffSections = new Set(["caja", "inicio", "mermas", "historial"]);
+  const activeSection = staffSections.has(section) || (isAdmin && adminSections.has(section)) ? section : "caja";
 
   for (const panel of document.querySelectorAll("[data-app-panel]")) {
     panel.hidden = panel.dataset.appPanel !== activeSection;
@@ -35,11 +37,14 @@ function selectAppSection(section) {
     button.setAttribute("aria-pressed", String(active));
     button.classList.toggle("active", active);
   }
-  $("#inventory-admin").hidden = !isAdmin || activeSection === "caja" || activeSection === "inicio";
+  $("#inventory-admin").hidden = !isAdmin || !adminSections.has(activeSection);
   syncNavigationLayout(activeSection);
   if (activeSection === "inicio") void loadHome();
   if (activeSection === "promociones") void loadPromotions();
   if (activeSection === "precios") void loadPriceAdjustments();
+  if (activeSection === "precios-tabla") void loadPriceTable();
+  if (activeSection === "historial") void loadHistory();
+  if (activeSection === "mermas") $("#writeoff-product-query").focus();
 }
 
 // Solo navegación visual: barra lateral (rail + subpanel) y título de la barra superior.
@@ -56,6 +61,9 @@ const SECTION_TITLES = {
   auditoria: "Auditoría",
   promociones: "Promociones de Pantalla",
   precios: "Ajuste de Precios",
+  "precios-tabla": "Edición de Precios en Tabla",
+  mermas: "Mermas",
+  historial: "Historial de Ventas",
 };
 
 function syncNavigationLayout(activeSection) {
@@ -345,6 +353,9 @@ function setSession(user) {
   for (const button of document.querySelectorAll("[data-admin-only]")) {
     button.hidden = user?.role !== "admin";
   }
+  // El ícono Inventario lo ve todo el personal: administración entra a Productos; cajeros/as solo tienen Mermas.
+  $("#rail-inventario").hidden = !user;
+  $("#rail-inventario").dataset.appSection = user?.role === "admin" ? "productos" : "mermas";
   selectAppSection("caja");
   selectReportSection("ventas");
   if (user) {
@@ -700,6 +711,7 @@ function renderDiscountRules(rules) {
 
 async function createDiscountRule(event) {
   event.preventDefault();
+  const form = event.currentTarget; // tras un await, currentTarget ya es null
   const scope = $("#discount-rule-scope").value;
   const body = {
     name: $("#discount-rule-name").value.trim(),
@@ -710,7 +722,7 @@ async function createDiscountRule(event) {
   };
   try {
     await api("/api/discount-rules", { method: "POST", body: JSON.stringify(body) });
-    event.currentTarget.reset();
+    form.reset();
     syncDiscountRuleScope();
     showStatus("#discount-rule-status", "Regla creada. Se aplica en nuevas cotizaciones.");
     await loadDiscountRules();
@@ -1397,6 +1409,7 @@ async function loadStaff() {
 
 $("#staff-form").addEventListener("submit", async (event) => {
   event.preventDefault();
+  const form = event.currentTarget; // tras un await, currentTarget ya es null
   const body = {
     username: $("#staff-username").value.trim(),
     display_name: $("#staff-display-name").value.trim(),
@@ -1406,7 +1419,7 @@ $("#staff-form").addEventListener("submit", async (event) => {
   };
   try {
     await api("/api/staff", { method: "POST", body: JSON.stringify(body) });
-    event.currentTarget.reset();
+    form.reset();
     showStatus("#staff-status", "Cuenta creada.");
     await loadStaff();
   } catch (error) {
@@ -1416,6 +1429,7 @@ $("#staff-form").addEventListener("submit", async (event) => {
 
 $("#own-password-form").addEventListener("submit", async (event) => {
   event.preventDefault();
+  const form = event.currentTarget; // tras un await, currentTarget ya es null
   try {
     await api("/api/auth/password", {
       method: "POST",
@@ -1425,7 +1439,7 @@ $("#own-password-form").addEventListener("submit", async (event) => {
         confirm_password: $("#own-confirm-password").value,
       }),
     });
-    event.currentTarget.reset();
+    form.reset();
     showStatus("#staff-status", "Tu contraseña se actualizó.");
   } catch (error) {
     showStatus("#staff-status", error.message, true);
@@ -2267,15 +2281,18 @@ $("#product-query").addEventListener("input", (event) => {
 });
 $("#writeoff-product-query").addEventListener("input", (event) => {
   clearTimeout(writeoffSearchTimer);
-  writeoffSearchTimer = setTimeout(() => searchWriteoffProducts(event.currentTarget.value), 180);
+  // currentTarget ya es null cuando corre el setTimeout: se lee el valor antes.
+  const query = event.currentTarget.value;
+  writeoffSearchTimer = setTimeout(() => searchWriteoffProducts(query), 180);
 });
 $("#writeoff-form").addEventListener("submit", async (event) => {
   event.preventDefault();
+  const form = event.currentTarget; // tras un await, currentTarget ya es null
   const product = $("#writeoff-product").selectedOptions[0];
   if (!product?.value) return showStatus("#writeoff-status", "Selecciona un producto activo.", true);
   if (!window.confirm("¿Confirmas descontar esta cantidad del stock y registrar la merma?")) return;
   writeoffRequestId ||= crypto.randomUUID();
-  const button = event.currentTarget.querySelector('button[type="submit"]');
+  const button = form.querySelector('button[type="submit"]');
   button.disabled = true;
   showStatus("#writeoff-status", "Registrando merma…");
   try {
@@ -2290,7 +2307,7 @@ $("#writeoff-form").addEventListener("submit", async (event) => {
       }),
     });
     writeoffRequestId = null;
-    event.currentTarget.reset();
+    form.reset();
     $("#writeoff-quantity").value = "1";
     $("#writeoff-product").replaceChildren(new Option("Busca y selecciona un producto", ""));
     showStatus("#writeoff-status", `Merma registrada: ${result.previous_stock} → ${result.new_stock} unidades.`);
@@ -2550,4 +2567,176 @@ $("#apply-price-adjustment").addEventListener("click", async () => {
   } catch (error) {
     showStatus("#price-adjustment-status", `No se pudo aplicar el ajuste: ${error.message}`, true);
   }
+});
+
+// ---------- Edición de precios en tabla (como «Edición individual en tabla» de la referencia) ----------
+// Usa el mismo PATCH /api/products/:id que la edición individual: el servidor valida, guarda historial y auditoría.
+let priceTableRows = [];
+let priceTableTimer = null;
+let priceTableSaving = false;
+
+function priceTableChanged() {
+  return priceTableRows.filter((row) => row.cost !== row.product.cost_price_clp || row.sale !== row.product.sale_price_clp);
+}
+
+function parseClp(value) {
+  const text = String(value).trim();
+  if (text === "") return null;
+  const number = Number(text);
+  return Number.isInteger(number) && number >= 0 ? number : Number.NaN;
+}
+
+function updatePriceTableState() {
+  const changed = priceTableChanged();
+  const invalid = changed.some((row) => Number.isNaN(row.cost) || Number.isNaN(row.sale) || row.cost === null || row.sale === null);
+  for (const row of priceTableRows) {
+    const isChanged = changed.includes(row);
+    row.tr.classList.toggle("changed", isChanged);
+    if (isChanged) row.tr.classList.remove("saved");
+    const margin = row.sale > 0 && Number.isInteger(row.cost) ? Math.round(((row.sale - row.cost) / row.sale) * 1000) / 10 : null;
+    row.margin.textContent = margin === null ? "—" : `${margin.toLocaleString("es-CL")}%`;
+    row.margin.classList.toggle("margin-low", margin !== null && margin < 0);
+  }
+  $("#price-table-save").disabled = priceTableSaving || !changed.length || invalid;
+  $("#price-table-discard").disabled = priceTableSaving || !changed.length;
+  $("#price-table-save").textContent = changed.length ? `Guardar ${changed.length} cambio(s)` : "Guardar cambios";
+  if (invalid) showStatus("#price-table-status", "Revisa los valores: costo y venta deben ser pesos enteros, y el costo no puede quedar vacío.", true);
+}
+
+async function loadPriceTableCategories() {
+  const select = $("#price-table-category");
+  const selected = select.value;
+  const categories = await api("/api/categories");
+  const all = node("option", "", "Todas");
+  all.value = "";
+  select.replaceChildren(all, ...categories.results.filter((item) => item.active).map((item) => {
+    const option = node("option", "", item.name);
+    option.value = item.id;
+    return option;
+  }));
+  select.value = selected;
+}
+
+async function loadPriceTable({ force = false } = {}) {
+  if (currentUser?.role !== "admin") return;
+  if (!force && priceTableChanged().length
+    && !window.confirm("Hay cambios sin guardar en la tabla. ¿Descartarlos y recargar?")) return;
+  showStatus("#price-table-status", "Cargando productos…");
+  try {
+    await loadPriceTableCategories();
+    const params = new URLSearchParams();
+    const query = $("#price-table-query").value.trim();
+    if (query.length >= 2) params.set("q", query);
+    if ($("#price-table-category").value) params.set("category_id", $("#price-table-category").value);
+    const data = await api(`/api/products?${params}`);
+    renderPriceTable(data.results);
+    $("#price-table-count").textContent = data.results.length >= 100
+      ? "Se muestran los primeros 100 productos. Filtra por nombre o categoría para ver otros."
+      : `${data.results.length} producto(s).`;
+    showStatus("#price-table-status", "");
+  } catch (error) {
+    showStatus("#price-table-status", error.message, true);
+  }
+}
+
+function renderPriceTable(products) {
+  priceTableRows = products.map((product) => {
+    const tr = node("tr");
+    const row = { product, tr, cost: product.cost_price_clp, sale: product.sale_price_clp, error: node("span", "row-error") };
+    const nameCell = node("td", "", product.name);
+    nameCell.append(row.error);
+    const input = (key, label) => {
+      const field = node("input");
+      field.type = "number";
+      field.min = "0";
+      field.step = "1";
+      field.inputMode = "numeric";
+      field.value = row[key] ?? "";
+      field.placeholder = key === "cost" ? "Sin verificar" : "";
+      field.setAttribute("aria-label", `${label} de ${product.name}`);
+      field.addEventListener("input", () => {
+        row[key] = parseClp(field.value);
+        row.error.textContent = "";
+        row.tr.classList.remove("failed");
+        updatePriceTableState();
+      });
+      const cell = node("td", "numeric");
+      cell.append(field);
+      return cell;
+    };
+    row.margin = node("td", "numeric");
+    tr.append(node("td", "", product.sku || product.barcode || "—"), nameCell, node("td", "", product.category || "—"),
+      node("td", "numeric", String(product.current_stock ?? product.stock ?? "")), input("cost", "Costo"), input("sale", "Precio de venta"), row.margin);
+    return row;
+  });
+  if (!priceTableRows.length) {
+    const tr = node("tr");
+    const td = node("td", "muted", "No hay productos con ese filtro.");
+    td.colSpan = 7;
+    tr.append(td);
+    $("#price-table-rows").replaceChildren(tr);
+  } else {
+    $("#price-table-rows").replaceChildren(...priceTableRows.map((row) => row.tr));
+  }
+  updatePriceTableState();
+}
+
+async function savePriceTable() {
+  const changed = priceTableChanged();
+  const reason = $("#price-table-reason").value.trim();
+  if (!changed.length) return;
+  if (!reason) {
+    showStatus("#price-table-status", "Escribe el motivo del cambio antes de guardar.", true);
+    $("#price-table-reason").focus();
+    return;
+  }
+  const belowCost = changed.filter((row) => row.sale < row.cost).length;
+  const question = `¿Guardar ${changed.length} cambio(s) de precio?`
+    + (belowCost ? `\n\nAtención: ${belowCost} producto(s) quedarían con venta bajo el costo.` : "");
+  if (!window.confirm(question)) return;
+  priceTableSaving = true;
+  updatePriceTableState();
+  let saved = 0;
+  const failed = [];
+  for (const row of changed) {
+    showStatus("#price-table-status", `Guardando ${saved + failed.length + 1} de ${changed.length}…`);
+    try {
+      const product = await api(`/api/products/${encodeURIComponent(row.product.id)}`, {
+        method: "PATCH",
+        body: JSON.stringify({ cost_price_clp: row.cost, sale_price_clp: row.sale, reason }),
+      });
+      row.product = { ...row.product, cost_price_clp: product.cost_price_clp, sale_price_clp: product.sale_price_clp };
+      row.tr.classList.add("saved");
+      saved += 1;
+    } catch (error) {
+      row.error.textContent = error.message;
+      row.tr.classList.add("failed");
+      failed.push(row);
+    }
+  }
+  priceTableSaving = false;
+  updatePriceTableState();
+  showStatus("#price-table-status", failed.length
+    ? `Se guardaron ${saved} de ${changed.length}. ${failed.length} no se guardaron: revisa el motivo en cada fila marcada en rojo.`
+    : `Listo: ${saved} producto(s) actualizados. Quedó registro en el historial de precios y en Auditoría.`, Boolean(failed.length));
+}
+
+$("#price-table-query").addEventListener("input", () => {
+  clearTimeout(priceTableTimer);
+  priceTableTimer = setTimeout(() => loadPriceTable(), 300);
+});
+$("#price-table-category").addEventListener("change", () => loadPriceTable());
+$("#price-table-filter").addEventListener("submit", (event) => {
+  event.preventDefault();
+  void loadPriceTable();
+});
+$("#price-table-refresh").addEventListener("click", () => loadPriceTable());
+$("#price-table-save").addEventListener("click", savePriceTable);
+$("#price-table-discard").addEventListener("click", () => {
+  for (const row of priceTableRows) {
+    row.cost = row.product.cost_price_clp;
+    row.sale = row.product.sale_price_clp;
+  }
+  renderPriceTable(priceTableRows.map((row) => row.product));
+  showStatus("#price-table-status", "Cambios descartados.");
 });
