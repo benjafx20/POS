@@ -1,11 +1,12 @@
 {
-  "name": "libreria-analizador-cloudflare",
+  "name": "punto-aparte-pos-cloudflare-slice",
   "private": true,
   "type": "module",
   "scripts": {
     "test": "node --test"
   },
-  "devDependencies": {
-    "wrangler": "^4.0.0"
+  "dependencies": {
+    "fast-xml-parser": "^5.12.1",
+    "fflate": "^0.8.3"
   }
 }

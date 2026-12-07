@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0B3A75">
+  <title>Punto Aparte · Pantalla cliente</title>
+  <link rel="icon" type="image/svg+xml" href="/logo.svg">
+  <link rel="stylesheet" href="/customer-screen.css">
+  <script src="/no-zoom.js"></script>
+  <script type="module" src="/customer-screen.js"></script>
+</head>
+<body>
+  <main id="customer-screen">
+    <!-- REPOSO: promociones en carrusel (o el logo si no hay promociones) -->
+    <section id="screen-idle" class="screen-state screen-idle">
+      <div id="promotion-frame" class="promotion-frame"></div>
+      <p class="idle-welcome">Bienvenido/a a Librería Punto Aparte</p>
+    </section>
+
+    <!-- VENTA ACTIVA: 60 % productos · 40 % total -->
+    <section id="screen-cart" class="screen-state screen-cart" hidden>
+      <div class="cart-main">
+        <header class="cart-header">
+          <img class="cart-logo" src="/logo.svg" alt="">
+          <div>
+            <h1>Librería Punto Aparte</h1>
+            <p id="screen-cart-status">Atendiendo su compra…</p>
+          </div>
+        </header>
+        <div class="cart-columns" aria-hidden="true">
+          <span>Producto</span><span>Cant.</span><span class="col-price">Precio</span><span>Desc.</span><span>Subtotal</span>
+        </div>
+        <ul id="screen-items" class="cart-items"></ul>
+      </div>
+      <aside class="cart-totals">
+        <p class="totals-label">Total a pagar</p>
+        <strong id="screen-total" class="totals-amount">$0</strong>
+        <dl class="totals-breakdown">
+          <dt>Subtotal</dt><dd id="screen-subtotal">$0</dd>
+          <dt>Descuentos</dt><dd id="screen-discount">$0</dd>
+          <dt>Neto</dt><dd id="screen-net">$0</dd>
+          <dt>IVA (19%)</dt><dd id="screen-vat">$0</dd>
+        </dl>
+        <div id="screen-cart-promo" class="cart-promo" hidden></div>
+      </aside>
+    </section>
+
+    <!-- VENTA EN PAUSA -->
+    <section id="screen-paused" class="screen-state screen-paused" hidden>
+      <p class="pause-icon" aria-hidden="true">⏸</p>
+      <h1>Su compra está en espera</h1>
+      <p id="screen-paused-detail" class="pause-detail"></p>
+      <p class="pause-note">El cajero atenderá al siguiente cliente y volverá en un momento.</p>
+    </section>
+
+    <!-- GRACIAS: resumen del pago y vuelto -->
+    <section id="screen-thanks" class="screen-state screen-thanks" hidden>
+      <div class="thanks-card">
+        <h1>¡Gracias por su compra!</h1>
+        <strong id="screen-thanks-total" class="thanks-total"></strong>
+        <dl id="screen-payments" class="thanks-payments"></dl>
+        <p id="screen-change" class="thanks-change" hidden></p>
+      </div>
+    </section>
+
+    <div id="screen-reconnecting" class="screen-reconnecting" hidden role="status"><span class="pulse" aria-hidden="true"></span>Reconectando con la caja…</div>
+    <div id="screen-session" hidden role="alert"></div>
+    <p id="screen-announcer" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></p>
+  </main>
+</body>
+</html>

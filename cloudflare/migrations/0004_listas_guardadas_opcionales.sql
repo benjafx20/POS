@@ -1,1 +1,0 @@
-ALTER TABLE listas ADD COLUMN guardada INTEGER NOT NULL DEFAULT 1 CHECK (guardada IN (0, 1));
