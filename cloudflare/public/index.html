@@ -209,7 +209,6 @@
               </div>
               <p id="quote-status" class="status" role="status"></p>
             </section>
-            <div class="total-row"><span>Total actual</span><strong id="cart-total">$0</strong></div>
             <fieldset id="sale-document" class="sale-document">
               <legend>Comprobante</legend>
               <div class="sale-document-options">
@@ -228,9 +227,13 @@
               <div class="section-title"><h3>Pagos</h3><button id="add-payment" class="text-button" type="button">Agregar pago</button></div>
               <div id="payment-rows"></div>
             </section>
-            <button id="checkout" class="button checkout-button" type="button" disabled>Cobrar</button>
             <p class="pos-aviso">Atajos: <strong>F2 / Ctrl+K</strong> buscador · <strong>Enter</strong> agrega el código exacto · <strong>F4</strong> ir al pago · <strong>Enter</strong> en el monto cobra · <strong>Esc</strong> cerrar</p>
-            <p id="checkout-status" class="status" role="status"></p>
+            <!-- Barra fija al pie del carrito: el total y Cobrar siempre visibles, como el «Total a pagar + PAGAR» de la referencia. -->
+            <div class="checkout-bar">
+              <div class="total-row"><span>Total a pagar</span><strong id="cart-total">$0</strong></div>
+              <button id="checkout" class="button checkout-button" type="button" disabled>Cobrar</button>
+              <p id="checkout-status" class="status" role="status"></p>
+            </div>
             </section>
           </div>
 

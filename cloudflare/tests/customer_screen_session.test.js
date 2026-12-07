@@ -174,8 +174,18 @@ test("accepts same-origin token refreshes and reconnects, ignoring other origins
   assert.equal(screen.storage.get("pos-token"), "new-token");
   assert.equal(initialSocket.closeCalls, 1);
   await screen.flush();
-  assert.equal(screen.runNextTimer(), true);
 
+  // La reconexión pedida por la caja es inmediata y sin pasar por el aviso «Reconectando».
   assert.equal(screen.sockets.length, 2);
   assert.deepEqual(Array.from(screen.sockets[1].protocols), ["pos-display", "new-token"]);
+});
+
+test("the same token over an open connection does not close it (no spurious «Reconectando»)", async () => {
+  const screen = createScreen({ token: "same-token" });
+  await screen.flush();
+  const socket = screen.sockets[0];
+  socket.readyState = 1;   // abierta
+  screen.message({ type: "pos-token", token: "same-token" });
+  assert.equal(socket.closeCalls, 0);
+  assert.equal(screen.sockets.length, 1);
 });

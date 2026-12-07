@@ -15,12 +15,14 @@ let promotionIndex = 0;
 let promotionTimer = null;
 let socket = null;
 let retryTimer = null;
+let reconnectingOnPurpose = false;   // reconexión pedida por la caja con un token nuevo: no se muestra «Reconectando»
 
 function showState(state) {
   const type = sections[state?.type] ? state.type : "reposo";
   for (const [name, element] of Object.entries(sections)) element.hidden = name !== type;
   $("#screen-reconnecting").hidden = socket?.readyState === WebSocket.OPEN;
   if (type === "carrito") renderCart(state);
+  if (type === "pausada") renderPaused(state);
   if (type === "gracias") renderThanks(state);
   if (type === "reposo") startPromotions();
   else stopPromotions();
@@ -57,25 +59,54 @@ function announce(type, state) {
   $("#screen-announcer").textContent = text;
 }
 
+function cell(className, text) {
+  const element = document.createElement("span");
+  element.className = className;
+  element.textContent = text;
+  return element;
+}
+
+/** Igual que la referencia: producto · ×cantidad · precio unitario · descuento (% y monto) · subtotal. */
 function renderCart(state) {
   const list = $("#screen-items");
   list.replaceChildren();
   for (const item of state.items ?? []) {
     const row = document.createElement("li");
-    const name = document.createElement("span");
-    name.textContent = item.nombre;
-    const subtotal = document.createElement("strong");
-    subtotal.textContent = money(item.subtotal);
-    const detail = document.createElement("small");
-    detail.textContent = `${item.cantidad} × ${money(item.precio)}${item.descuento ? ` · Descuento ${money(item.descuento)}` : ""}`;
-    row.append(name, subtotal, detail);
+    row.className = "cart-item";
+    const discount = Number(item.descuento) || 0;
+    const percentage = Number(item.descuento_porcentaje) || 0;
+    const discountCell = cell(`item-discount${discount > 0 ? " has-discount" : ""}`,
+      discount > 0 ? `${percentage ? `${percentage}%\n` : ""}−${money(discount)}` : "—");
+    if (item.descuento_nombre) discountCell.title = item.descuento_nombre;
+    row.append(
+      cell("item-name", item.nombre),
+      cell("item-qty", `×${item.cantidad}`),
+      cell("item-price", money(item.precio)),
+      discountCell,
+      cell("item-subtotal", money(item.subtotal)),
+    );
     list.append(row);
+  }
+  if (!(state.items ?? []).length) {
+    const empty = document.createElement("li");
+    empty.className = "cart-empty";
+    empty.textContent = "Esperando el primer producto…";
+    list.append(empty);
   }
   $("#screen-total").textContent = money(state.total);
   $("#screen-subtotal").textContent = money(state.subtotal);
-  $("#screen-discount").textContent = money(state.descuento);
+  $("#screen-discount").textContent = `−${money(state.descuento)}`;
   $("#screen-net").textContent = money(state.neto);
   $("#screen-vat").textContent = money(state.iva);
+  showCartPromotion();
+}
+
+function renderPaused(state) {
+  const parts = [];
+  const items = Number(state.n_items) || 0;
+  if (items) parts.push(`${items} ${items === 1 ? "ítem" : "ítems"}`);
+  if (state.hora) parts.push(`desde las ${state.hora}`);
+  $("#screen-paused-detail").textContent = parts.join(" · ");
 }
 
 function renderThanks(state) {
@@ -84,31 +115,31 @@ function renderThanks(state) {
   payments.replaceChildren();
   for (const payment of state.pagos ?? []) {
     const medium = document.createElement("dt");
-    medium.textContent = payment.medio_display;
+    medium.textContent = paymentName(payment.medio_display);
     const amount = document.createElement("dd");
     amount.textContent = money(payment.monto);
     payments.append(medium, amount);
+    if (payment.monto_entregado != null) {
+      const receivedLabel = document.createElement("dt");
+      receivedLabel.className = "received";
+      receivedLabel.textContent = "Efectivo entregado";
+      const received = document.createElement("dd");
+      received.className = "received";
+      received.textContent = money(payment.monto_entregado);
+      payments.append(receivedLabel, received);
+    }
   }
   const change = $("#screen-change");
-  change.textContent = state.vuelto ? `Vuelto: ${money(state.vuelto)}` : "";
+  const vuelto = Number(state.vuelto) || 0;
+  change.hidden = vuelto <= 0;
+  change.textContent = vuelto > 0 ? `Su vuelto es: ${money(vuelto)}` : "";
 }
 
-function showPromotion(promotion) {
-  const frame = $("#promotion-frame");
-  frame.replaceChildren();
-  if (!promotion) {
-    const copy = document.createElement("div");
-    copy.id = "promotion-copy";
-    const title = document.createElement("h1");
-    title.textContent = "Librería Punto Aparte";
-    const subtitle = document.createElement("p");
-    subtitle.textContent = "Estamos listos para atenderte.";
-    copy.append(title, subtitle);
-    frame.append(copy);
-    return;
-  }
+const PAYMENT_NAMES = { efectivo: "Efectivo", tarjeta: "Tarjeta", debito: "Débito", credito: "Crédito", prepago: "Prepago", transferencia: "Transferencia" };
+const paymentName = (value) => PAYMENT_NAMES[String(value ?? "").toLowerCase()] ?? (value || "Pago");
+
+function promotionMedia(promotion) {
   const media = document.createElement(promotion.file_type === "video" ? "video" : "img");
-  media.id = "promotion-media";
   media.src = promotion.url;
   if (promotion.file_type === "video") {
     media.autoplay = true;
@@ -116,11 +147,25 @@ function showPromotion(promotion) {
     media.loop = true;
     media.playsInline = true;
   } else {
-    media.alt = promotion.title;
+    media.alt = promotion.title ?? "";
   }
-  frame.append(media);
+  return media;
+}
+
+function showPromotion(promotion) {
+  const frame = $("#promotion-frame");
+  frame.replaceChildren();
+  if (!promotion) {
+    const logo = document.createElement("img");
+    logo.className = "idle-logo";
+    logo.src = "/logo.svg";
+    logo.alt = "Librería Punto Aparte";
+    frame.append(logo);
+    return;
+  }
+  frame.append(promotionMedia(promotion));
   const caption = document.createElement("div");
-  caption.id = "promotion-caption";
+  caption.className = "promotion-caption";
   const title = document.createElement("strong");
   title.textContent = promotion.title;
   caption.append(title);
@@ -130,6 +175,18 @@ function showPromotion(promotion) {
     caption.append(detail);
   }
   frame.append(caption);
+}
+
+/** Durante la venta, como en la referencia, se muestra una promoción con imagen pequeña bajo el total. */
+let cartPromotionIndex = 0;
+function showCartPromotion() {
+  const box = $("#screen-cart-promo");
+  const images = promotions.filter((promotion) => promotion.file_type !== "video" && promotion.url);
+  box.replaceChildren();
+  box.hidden = images.length === 0;
+  if (!images.length) return;
+  cartPromotionIndex = (cartPromotionIndex + 1) % images.length;
+  box.append(promotionMedia(images[cartPromotionIndex]));
 }
 
 async function loadPromotions() {
@@ -192,18 +249,24 @@ function connect() {
   socket.addEventListener("message", (event) => {
     try { showState(JSON.parse(event.data)); } catch { /* malformed messages are ignored */ }
   });
-  socket.addEventListener("close", () => { void retryOrEnd(); });
+  socket.addEventListener("close", () => {
+    if (reconnectingOnPurpose) { reconnectingOnPurpose = false; connect(); return; }
+    void retryOrEnd();
+  });
   socket.addEventListener("error", () => socket.close());
 }
 
 // La caja (ventana que abrió esta pantalla) puede enviar un token nuevo si volvió a iniciar sesión.
 window.addEventListener("message", (event) => {
   if (event.origin !== location.origin || event.data?.type !== "pos-token" || typeof event.data.token !== "string") return;
+  const sameToken = event.data.token === sessionToken();
   sessionStorage.setItem(TOKEN_KEY, event.data.token);
+  // Misma sesión y conexión viva: no hay nada que hacer (antes se cerraba y mostraba «Reconectando» sin motivo).
+  if (sameToken && !sessionEnded && socket?.readyState === WebSocket.OPEN) return;
   sessionEnded = false;
   $("#screen-session").hidden = true;
   void loadPromotions();
-  if (socket && socket.readyState <= 1) socket.close(); else connect();
+  if (socket && socket.readyState <= 1) { reconnectingOnPurpose = true; socket.close(); } else connect();
 });
 
 loadPromotions();

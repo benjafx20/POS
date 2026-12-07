@@ -1266,8 +1266,18 @@ async function checkout() {
   showStatus("#checkout-status", "Validando precios y stock actual…");
   requestId ||= crypto.randomUUID();
   try {
-    const quote = await refreshQuote();
-    if (!quote) return;
+    // Si otra cotización reemplaza a esta (p. ej. al cambiar una cantidad justo antes de cobrar), refreshQuote
+    // devuelve null: se reintenta una vez en vez de abandonar el cobro en silencio.
+    let quote = await refreshQuote();
+    if (!quote && cart.size) quote = await refreshQuote();
+    if (!quote) {
+      showStatus("#checkout-status", cart.size
+        ? `No se pudo cobrar: ${$("#quote-status").classList.contains("error") && $("#quote-status").textContent
+          ? $("#quote-status").textContent
+          : "no se pudo validar la cotización. Intenta de nuevo."}`
+        : "Agrega productos al carrito antes de cobrar.", true);
+      return;
+    }
     const sale = await api("/api/sales", {
       method: "POST",
       body: JSON.stringify({

@@ -372,6 +372,35 @@ input:focus, select:focus, textarea:focus { border-color: var(--azul); backgroun
 }
 .checkout-button:hover:not(:disabled) { background: var(--rojo-oscuro); transform: translateY(-1px); }
 .pos-aviso { margin: .5rem 0 0; color: var(--texto-suave); font-size: .74rem; line-height: 1.55; }
+
+/* ---------- Caja: columnas a la altura de la pantalla y cobro siempre visible ----------
+   Antes el carrito crecía sin límite (Cobrar quedaba bajo el borde de la pantalla) y la lista de productos tenía
+   otro scroll propio: dos scrolls compitiendo. Ahora cada columna se desplaza por dentro y la barra de cobro queda fija. */
+:root { --topbar-alto: 68px; }
+.checkout-bar {
+  position: sticky; bottom: -1rem; z-index: 2;
+  margin: .75rem -1rem -1rem; padding: .75rem 1rem 1rem;
+  border-top: 1px solid var(--borde); border-radius: 0 0 var(--radio-grande) var(--radio-grande);
+  background: var(--superficie); box-shadow: 0 -10px 18px -12px rgba(15, 23, 42, .25);
+}
+.checkout-bar .total-row { margin-top: 0; }
+.checkout-bar .checkout-button { margin-top: .6rem; }
+.checkout-bar .status:empty { display: none; }
+@media (min-width: 901px) {
+  #app-panel-caja .workspace > .search-panel,
+  #app-panel-caja .workspace > .cart-panel {
+    position: sticky; top: calc(var(--topbar-alto) + .75rem);
+    max-height: calc(100vh - var(--topbar-alto) - 1.5rem); max-height: calc(100dvh - var(--topbar-alto) - 1.5rem);
+  }
+  #app-panel-caja .workspace > .search-panel { display: flex; flex-direction: column; }
+  #app-panel-caja .search-panel .product-results { flex: 1; min-height: 160px; max-height: none; }
+  #app-panel-caja .workspace > .cart-panel { overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
+}
+@media (max-width: 900px) {
+  /* Una sola columna (tablet vertical y celular): la barra de cobro se pega al borde inferior mientras se ve el carrito. */
+  .checkout-bar { bottom: 0; }
+  #app-panel-caja .search-panel .product-results { max-height: 55vh; }
+}
 .checkbox-label#ticket-edit-confirmation { padding: .5rem .75rem; border-radius: 10px; background: var(--aviso-suave); color: var(--aviso); }
 
 .inventory-writeoff, .history-panel { margin-top: .75rem; }
