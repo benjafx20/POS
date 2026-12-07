@@ -66,6 +66,47 @@ function cell(className, text) {
   return element;
 }
 
+/**
+ * La pantalla del cliente no se maneja a mano: nunca debe necesitar scroll.
+ * 1) Si los productos no caben, se achica la letra en dos pasos (compacta y densa).
+ * 2) Si aun así no caben, se muestran los últimos productos y arriba un aviso «+N productos más».
+ * El total y el desglose están en su propio panel y siempre quedan a la vista.
+ */
+const DENSITIES = ["", "compact", "dense"];
+function cartOverflows(list) {
+  return list.scrollHeight > list.clientHeight + 1;
+}
+function fitCartItems() {
+  const list = $("#screen-items");
+  if (!list || $("#screen-cart").hidden) return;
+  list.querySelector(".cart-more")?.remove();
+  const rows = [...list.querySelectorAll(".cart-item")];
+  for (const row of rows) row.hidden = false;
+  let density = "";
+  for (density of DENSITIES) {
+    list.dataset.density = density;
+    if (!cartOverflows(list)) return;
+  }
+  // Ni con la letra más chica caben: se ocultan los más antiguos y se avisa cuántos hay arriba.
+  const more = document.createElement("li");
+  more.className = "cart-more";
+  list.prepend(more);
+  let hidden = 0;
+  for (const row of rows) {
+    if (!cartOverflows(list) || hidden >= rows.length - 1) break;
+    row.hidden = true;
+    hidden += 1;
+    more.textContent = `+${hidden} ${hidden === 1 ? "producto más" : "productos más"} (ya están en su compra y en el total)`;
+  }
+  if (!hidden) more.remove();
+}
+document.fonts?.addEventListener?.("loadingdone", fitCartItems);
+let fitTimer = null;
+window.addEventListener("resize", () => {
+  clearTimeout(fitTimer);
+  fitTimer = setTimeout(fitCartItems, 120);
+});
+
 /** Igual que la referencia: producto · ×cantidad · precio unitario · descuento (% y monto) · subtotal. */
 function renderCart(state) {
   const list = $("#screen-items");
@@ -93,6 +134,9 @@ function renderCart(state) {
     empty.textContent = "Esperando el primer producto…";
     list.append(empty);
   }
+  fitCartItems();
+  // La letra Poppins puede terminar de cargar después y cambiar el alto de las filas: se vuelve a ajustar.
+  document.fonts?.ready.then(fitCartItems);
   $("#screen-total").textContent = money(state.total);
   $("#screen-subtotal").textContent = money(state.subtotal);
   $("#screen-discount").textContent = `−${money(state.descuento)}`;
