@@ -145,3 +145,6 @@ h1 { margin: 0; }
   .promotion-frame { width: 92vw; }
 }
 @media (prefers-reduced-motion: reduce) { .pulse { animation: none; } }
+
+/* Sin zoom por doble toque ni pellizco (ver no-zoom.js). */
+html { touch-action: manipulation; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }

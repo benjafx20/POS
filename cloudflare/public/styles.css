@@ -672,3 +672,6 @@ body[data-print-receipt] .total-row strong { color: #000; font-size: 11pt; }
 .price-table-grid tr.failed td { background: rgba(220, 38, 38, .08); }
 .price-table-grid .row-error { display: block; margin-top: .25rem; color: var(--rojo); font-size: .75rem; }
 .price-table-grid .margin-low { color: var(--rojo); font-weight: 600; }
+
+/* Sin zoom por doble toque ni pellizco (ver no-zoom.js). */
+html { touch-action: manipulation; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
